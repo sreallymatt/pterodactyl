@@ -1,6 +1,6 @@
 module github.com/sreallymatt/pterodactyl
 
-go 1.26.8
+go 1.26.6
 
 require (
 	github.com/hashicorp/hcl/v2 v2.25.0
