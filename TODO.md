@@ -16,3 +16,4 @@ Lists some potential improvements, not a roadmap
 ## General
 
 - Clean up codebase, find and resolve TODO comments
+- Remove local mod file logic once published
