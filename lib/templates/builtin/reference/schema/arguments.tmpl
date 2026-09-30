@@ -1,0 +1,9 @@
+{{ with inputs .EntriesWithoutTimeout -}}
+## Arguments Reference
+
+{{ paragraphs
+    (render "schema/arguments/introduction" .)
+    (renderEntries "entry" (pinFirst (sortByName .) "name" "resource_group_name" "location"))
+    (render "schema/nested" .)
+}}
+{{- end -}}

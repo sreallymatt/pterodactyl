@@ -1,0 +1,7 @@
+---
+{{ if eq .RegistryFormat "legacy" }}layout: {{ quote .Provider }}
+{{ end }}page_title: {{ quote (printf "%s %s" .Entity.Name .TitleKind) }}
+subcategory: {{ quote (trimSpace (render "subcategory" .)) }}
+description: |-
+{{ indent 2 .Description }}
+---

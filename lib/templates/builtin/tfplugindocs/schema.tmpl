@@ -1,0 +1,5 @@
+{{ if .Entries -}}
+## Schema
+
+{{ paragraphs (render "schema/groups" .Entries) (render "schema/nested" .Entries) }}
+{{- end -}}

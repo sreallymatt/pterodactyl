@@ -1,0 +1,45 @@
+provider {
+  name = {{ quote .ProviderName }}
+  type = {{ quote .ProviderType }}
+}
+
+registry_format = "docs" # Use "legacy" if the provider uses the old `website/docs` structure
+
+integration {
+{{ range $k, $v := .Factories }}  {{ $k }} {
+    package = {{ quote $v.Package }}
+    factory = {{ quote $v.Factory }}
+{{ if $v.RequireContext }}    require_context = true
+{{ end }}{{ if $v.Arguments }}    arguments = {{ quoteSlice $v.Arguments }}
+{{ end }}  }
+{{ end }}{{ if .MissingFactories }}  # Discovery could not determine these factory details. Fill in the blocks below.
+{{ range .MissingFactories }}  # {{ . }} {
+  #   package = "<module>/internal/provider"
+  #   factory = "New"
+  # }
+{{ end }}{{ end }}}
+
+# Generation is opt-in by entity category. Enable only the documents owned by this tool.
+generation {
+  provider_index      = false
+  resources           = false
+  data_sources        = false
+  ephemeral_resources = false
+  list_resources      = false
+  actions             = false
+  functions           = false
+}
+
+{{ if .LocalModule }}# Temp, TODO remove
+development {
+  local_module = {{ quote .LocalModule }}
+}
+
+{{ end }}templates {
+  # Use "tfplugindocs-enhanced" to add extracted constraints, or "reference" for separate Arguments/Attributes Reference sections.
+  format = "tfplugindocs"
+  # Opt in to Number and singular collection element names, such as Map of String, matching tfplugindocs.
+  # tfplugindocs_types = true
+  # templates_directory = ".pterodactyl/templates"
+  examples_directory = ".pterodactyl/examples"
+}

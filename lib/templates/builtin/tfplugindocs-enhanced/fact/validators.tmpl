@@ -1,0 +1,5 @@
+{{ range .Schema.Constraints -}}
+{{ with constraintText . -}}
+- {{ . }}
+{{ end -}}
+{{ end -}}

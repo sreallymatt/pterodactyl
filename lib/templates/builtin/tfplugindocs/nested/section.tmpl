@@ -1,0 +1,4 @@
+<a id="{{ anchor . "nested" }}"></a>
+### Nested Schema for {{ code (join .Path ".") }}
+
+{{ paragraphs (render "nested/introduction" .) (render "nested/children" .) -}}

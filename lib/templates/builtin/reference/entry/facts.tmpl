@@ -1,0 +1,3 @@
+{{- if singleLine (render "entry/description" .) -}}
+{{ with trimSpace (render "fact/possible-values" .) }}{{ if singleLine . }} {{ . }}{{ end }}{{ end }}{{ with trimSpace (render "fact/default" .) }}{{ if singleLine . }} {{ . }}{{ end }}{{ end }}{{ with trimSpace (render "fact/replacement" .) }}{{ if singleLine . }} {{ . }}{{ end }}{{ end }}
+{{- end -}}

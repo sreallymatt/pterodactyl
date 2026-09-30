@@ -1,0 +1,3 @@
+{{ with $values := .Schema.PossibleValues -}}
+{{ if eq (len $values) 1 }}The only possible value is {{ code (index $values 0) }}.{{ else }}Possible values are {{ range $i, $value := $values }}{{ if $i }}{{ if eq (len (slice $values $i)) 1 }} and {{ else }}, {{ end }}{{ end }}{{ code $value }}{{ end }}.{{ end }}
+{{- end -}}

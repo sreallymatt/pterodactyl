@@ -1,0 +1,8 @@
+{{ if .Timeouts -}}
+## Timeouts
+
+{{ trimSpace (render "timeouts/introduction" .) }}
+{{ range .Timeouts }}
+{{ trimSpace (render "timeouts/entry" .) }}
+{{- end }}
+{{- end -}}

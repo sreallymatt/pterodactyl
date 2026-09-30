@@ -1,0 +1,5 @@
+{{ if or .HasStaticImport .Entity.Import -}}
+## Import
+
+{{ paragraphs (render "import/introduction" .) (render "import/example" .) }}
+{{- end -}}

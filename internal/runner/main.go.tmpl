@@ -1,0 +1,40 @@
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/sreallymatt/pterodactyl/lib/render"
+{{- if .SDKv2 }}
+	sdkv2provider "{{ .SDKv2.Package }}"
+{{- end }}
+{{- if .Framework }}
+	frameworkprovider "{{ .Framework.Package }}"
+{{- end }}
+)
+
+func main() {
+{{- if .SDKv2 }}
+{{- if .SDKv2.RequireContext }}
+	sdkv2, err := sdkv2provider.{{ .SDKv2.Factory }}(context.Background())
+	if err != nil {
+		log.Fatal(err)
+    }
+{{- else }}
+	sdkv2 := sdkv2provider.{{ .SDKv2.Factory }}()
+{{- end }}
+{{- end }}
+{{- if .Framework }}
+{{- if .Framework.RequireContext }}
+	framework, err := frameworkprovider.{{ .Framework.Factory }}(context.Background(){{ range .Framework.Arguments }}, {{ . }}{{ end }})
+	if err != nil {
+		log.Fatal(err)
+	}
+{{- else }}
+	framework := frameworkprovider.{{ .Framework.Factory }}({{ range $i, $a := .Framework.Arguments }}{{ if $i }}, {{ end }}{{ $a }}{{ end }})
+{{- end }}
+{{- end }}
+	if err := render.Generate(context.Background(), render.Options{{ "{" }}{{ if .SDKv2 }}SDKv2Provider: sdkv2{{ if .Framework }}, {{ end }}{{ end }}{{ if .Framework }}FrameworkProvider: framework{{ end }}{{ "}" }}); err != nil {
+		log.Fatal(err)
+	}
+}

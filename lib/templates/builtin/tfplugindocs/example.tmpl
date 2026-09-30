@@ -1,0 +1,13 @@
+{{ if .Examples -}}
+## Example Usage
+{{- range .Examples }}
+
+{{ .Markdown }}
+{{- end }}
+{{- end }}
+{{- with .Invocation }}
+
+### Direct Invocation
+
+{{ .Markdown }}
+{{- end -}}

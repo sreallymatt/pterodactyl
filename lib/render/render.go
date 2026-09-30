@@ -1,0 +1,50 @@
+package render
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+
+	"github.com/sreallymatt/pterodactyl/internal/config"
+	"github.com/sreallymatt/pterodactyl/internal/extract"
+	"github.com/sreallymatt/pterodactyl/internal/model"
+)
+
+func Generate(ctx context.Context, options Options) error {
+	path := options.ConfigPath
+	if path == "" {
+		path = config.DefaultConfigPath
+	}
+
+	if options.Mode == "" {
+		if m := os.Getenv("PTERODACTYL_MODE"); m != "" {
+			options.Mode = m
+		}
+	}
+
+	if options.Mode == "" {
+		return errors.New("expected mode to be set by runner")
+	}
+
+	cfg, err := config.Load(path)
+	if err != nil {
+		return err
+	}
+
+	p, err := extract.Provider(ctx, cfg, options.SDKv2Provider, options.FrameworkProvider)
+	if err != nil {
+		return fmt.Errorf("extracting provider data: %w", err)
+	}
+
+	return generateProvider(cfg, p, options.Mode)
+}
+
+func generateProvider(cfg *config.Config, p *model.Provider, mode string) error {
+	switch mode {
+	case ModeGenerate:
+		return generate(cfg, p)
+	default:
+		return fmt.Errorf("unsupported mode `%s`", mode)
+	}
+}

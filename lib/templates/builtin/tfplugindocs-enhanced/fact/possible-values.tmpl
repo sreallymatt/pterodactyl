@@ -1,0 +1,3 @@
+{{ with .Schema.PossibleValues }}
+- Possible values: {{ range $i, $value := . }}{{ if $i }}, {{ end }}{{ code $value }}{{ end }}.
+{{ end -}}
