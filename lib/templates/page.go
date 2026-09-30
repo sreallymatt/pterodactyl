@@ -9,17 +9,17 @@ import (
 
 // Page is the context for page and schema components.
 type Page struct {
-	Provider             string
-	RegistryFormat       string
 	Entity               *model.Entity
-	TitleKind            string
-	Description          string
-	Entries              Entries
-	Examples             []Example
 	ImportCommand        *Example
 	ImportIDConfig       *Example
 	ImportIdentityConfig *Example
 	Invocation           *Example
+	Provider             string
+	RegistryFormat       string
+	TitleKind            string
+	Description          string
+	Entries              Entries
+	Examples             []Example
 }
 
 func NewPage(provider, registryFormat string, entity *model.Entity) *Page {
@@ -81,7 +81,7 @@ func (p *Page) EntriesWithoutTimeout() Entries {
 }
 
 func (p *Page) Timeouts() []*Timeout {
-	var timeouts []*Timeout
+	timeouts := make([]*Timeout, 0, len(p.Entity.Timeouts))
 	for _, timeout := range p.Entity.Timeouts {
 		timeouts = append(timeouts, &Timeout{
 			Schema: timeout,

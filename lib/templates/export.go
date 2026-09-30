@@ -12,7 +12,7 @@ import (
 	"github.com/sreallymatt/pterodactyl/internal/config"
 )
 
-// Export writes the format's built-in template tree, allowing users to view and modify all componenets without cloning the repo
+// Export writes the format's built-in template tree, allowing users to view and modify all components without cloning the repo
 func Export(cfg config.TemplatesConfig, destination string) error {
 	components := make(map[string][]byte)
 

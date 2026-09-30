@@ -57,7 +57,7 @@ func plain(markdown string) string {
 
 			return ast.WalkSkipChildren, nil
 		case *ast.CodeSpan:
-			out.Write(node.Text(source))
+			out.Write(node.Lines().Value(source))
 
 			return ast.WalkSkipChildren, nil
 		case *ast.AutoLink:

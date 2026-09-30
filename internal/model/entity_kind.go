@@ -1,6 +1,6 @@
 package model
 
-// TODO: Consider adding a `String` method
+// EntityKind - TODO: Consider adding a `String` method
 type EntityKind string
 
 const (
@@ -25,7 +25,7 @@ var NestedEntityKinds = []EntityKind{
 	// EntityKindStateStore,
 }
 
-// TODO: could be replaced with a Title template func of some sort
+// Title - TODO: could be replaced with a Title template func of some sort
 func (e EntityKind) Title() string {
 	switch e {
 	case EntityKindProvider:

@@ -1,6 +1,8 @@
 package model
 
 // Attribute represents a single attribute/argument for an EntityKind
+//
+//nolint:govet // Field ordering is intentional for readability, performance benefit of reordering negligible
 type Attribute struct {
 	Kind NodeKind
 	Name string

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -52,6 +53,7 @@ var (
 	}
 )
 
+//nolint:govet // Field ordering is intentional for readability, performance benefit of reordering negligible
 type Config struct {
 	RegistryFormat string             `hcl:"registry_format"`
 	Provider       ProviderConfig     `hcl:"provider,block"`
@@ -75,8 +77,8 @@ type IntegrationConfig struct {
 type FactoryConfig struct {
 	Package        string   `hcl:"package"`
 	Factory        string   `hcl:"factory"`
-	RequireContext bool     `hcl:"require_context,optional"`
 	Arguments      []string `hcl:"arguments,optional"`
+	RequireContext bool     `hcl:"require_context,optional"`
 }
 
 // GenerationConfig requires each output category to be deliberately enabled.
@@ -118,7 +120,7 @@ type DevelopmentConfig struct {
 }
 
 // TODO: future expansion, plugins to allow providers to load additional info req'd for custom templates
-//type PluginConfig struct {
+// type PluginConfig struct {
 //	Name    string            `hcl:",label"`
 //	Command []string          `hcl:"command"`
 //	Stages  []string          `hcl:"stages"`
@@ -133,7 +135,7 @@ func Load(path string) (*Config, error) {
 	}
 
 	if _, err := os.Stat(path); err != nil {
-		return nil, fmt.Errorf("stat: `%s` - run `pterodactyl init --provider-type <type>` to initialize a default configuration file: %w", path, err)
+		return nil, fmt.Errorf("stat: `%s` - run `pterodactyl init --provider-type <type>` to initialise a default configuration file: %w", path, err)
 	}
 
 	var cfg Config
@@ -148,7 +150,7 @@ func Load(path string) (*Config, error) {
 	return &cfg, nil
 }
 
-// TODO: this probably wants to live in `model`?
+// ProviderTypes - TODO: this probably wants to live in `model`?
 func ProviderTypes() []string {
 	return []string{
 		ProviderTypeFramework,
@@ -195,7 +197,7 @@ func (c *Config) Validate() error {
 	}
 
 	if c.Provider.Name == "" {
-		return fmt.Errorf("`provider.name` is required")
+		return errors.New("`provider.name` is required")
 	}
 
 	if c.RegistryFormat != RegistryFormatLegacy && c.RegistryFormat != RegistryFormatDocs {

@@ -17,12 +17,12 @@ const (
 type Entry struct {
 	Schema     *model.Attribute
 	Entity     *model.Entity
-	Provider   string
 	Parent     *Entry
-	Path       []string
-	Depth      int
+	Provider   string
 	Appearance string
+	Path       []string
 	Children   Entries
+	Depth      int
 	ReadOnly   bool
 }
 
@@ -38,7 +38,7 @@ func (e *Entry) Description() string {
 	return e.Schema.Description
 }
 
-// TODO: NodeKindObject then just return string?
+// NestedKind - TODO: NodeKindObject then just return string?
 func (e *Entry) NestedKind() string {
 	if e.Schema.Kind == model.NodeKindBlock {
 		return string(model.NodeKindBlock)

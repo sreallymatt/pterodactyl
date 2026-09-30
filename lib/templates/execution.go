@@ -12,9 +12,9 @@ const maxRenderDepth = 25
 type execution struct {
 	engine    *Engine
 	templates *template.Template
-	depth     int
 	scope     scope
 	format    string
+	depth     int
 }
 
 // TODO: consider exposing general use template funcs defined by masterminds/sprig?

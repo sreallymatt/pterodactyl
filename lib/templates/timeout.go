@@ -8,8 +8,8 @@ import (
 )
 
 type Timeout struct {
-	Schema model.Timeout
 	Page   *Page
+	Schema model.Timeout
 }
 
 func (t *Timeout) Default() string {
@@ -19,8 +19,8 @@ func (t *Timeout) Default() string {
 
 	duration := *t.Schema.Default
 	for _, unit := range []struct {
-		duration time.Duration
 		name     string
+		duration time.Duration
 	}{
 		{
 			duration: time.Hour,

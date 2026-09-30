@@ -11,7 +11,7 @@ const (
 )
 
 type Timeout struct {
-	Operation string
 	// Nil means supported, but no default could be extracted from the schema.
-	Default *time.Duration
+	Default   *time.Duration
+	Operation string
 }

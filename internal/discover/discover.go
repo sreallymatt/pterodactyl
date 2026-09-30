@@ -29,8 +29,7 @@ func Run(dir, providerType string) *config.IntegrationConfig {
 	var sdkExpressions, frameworkExpressions []expression
 	visited := make(map[*ast.FuncDecl]bool)
 
-	var visit func(*function)
-	visit = func(fn *function) {
+	visit := func(fn *function) {
 		if visited[fn.decl] || fn.decl.Body == nil {
 			return
 		}

@@ -14,10 +14,10 @@ import (
 var defaultConfigTemplate string
 
 type DefaultConfig struct {
+	Factories    map[string]FactoryConfig
 	ProviderName string
 	ProviderType string
-	LocalModule  string // TODO: remove
-	Factories    map[string]FactoryConfig
+	LocalModule  string
 }
 
 func (d DefaultConfig) Generate(path string, force bool) error {

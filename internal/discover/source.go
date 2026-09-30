@@ -11,18 +11,18 @@ import (
 	"strings"
 )
 
-// TODO: clean up adn refactor
+// TODO: clean up and refactor
 
 type source struct {
+	packages map[string]map[string]*function
 	dir      string
 	module   string
-	packages map[string]map[string]*function
 }
 
 type sourceFile struct {
+	imports     map[string]string
 	packagePath string
 	packageName string
-	imports     map[string]string
 }
 
 type function struct {
@@ -36,12 +36,12 @@ type expression struct {
 }
 
 func newSource(dir string) *source {
-	data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	data, err := os.ReadFile(filepath.Join(filepath.Clean(dir), "go.mod"))
 	if err != nil {
 		return nil
 	}
 
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		parts := strings.Fields(line)
 		if len(parts) >= 2 && parts[0] == "module" {
 			return &source{
@@ -146,7 +146,7 @@ func (f *sourceFile) isAPI(e ast.Expr, packagePath, name string) bool {
 }
 
 func (e expression) resolve() expression {
-	seen := make(map[*ast.Object]bool)
+	seen := make(map[*ast.Object]bool) //nolint:staticcheck // SA1019: alias resolution relies on the parser's deprecated object links. TODO: rework?
 	for {
 		if parens, ok := e.node.(*ast.ParenExpr); ok {
 			e.node = parens.X
@@ -219,26 +219,4 @@ func (f *function) returnsFrameworkProvider() bool {
 	}
 
 	return false
-}
-
-func (f *function) isServerHelper() bool {
-	if f.decl.Type.Results == nil {
-		return true
-	}
-
-	server := false
-
-	ast.Inspect(f.decl.Type.Results, func(node ast.Node) bool {
-		if e, ok := node.(ast.Expr); ok {
-			for _, protocol := range []string{"tfprotov5", "tfprotov6"} {
-				if f.file.isAPI(e, "github.com/hashicorp/terraform-plugin-go/"+protocol, "ProviderServer") {
-					server = true
-				}
-			}
-		}
-
-		return true
-	})
-
-	return server
 }

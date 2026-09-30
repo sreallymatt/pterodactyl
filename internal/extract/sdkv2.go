@@ -2,7 +2,6 @@ package extract
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -10,8 +9,8 @@ import (
 )
 
 type extractorSDKv2 struct {
-	ProviderName string
 	Provider     *schema.Provider
+	ProviderName string
 }
 
 func newSDKv2Extractor(name string, provider *schema.Provider) *extractorSDKv2 {
@@ -101,7 +100,7 @@ func (s *extractorSDKv2) attributes(fields map[string]*schema.Schema, parent []s
 			Name:        "id", // TODO :const
 			Path:        []string{"id"},
 			Type:        s.typ(schema.TypeString),
-			Description: fmt.Sprintf("The ID of the %s", strings.ToTitle(string(model.EntityKindResource))),
+			Description: "The ID of the " + strings.ToTitle(string(model.EntityKindResource)),
 			Computed:    true,
 		})
 	}
@@ -140,12 +139,12 @@ func (s *extractorSDKv2) attribute(name string, field *schema.Schema, parent []s
 	}
 
 	// TODO: do something with DefaultFuncs?
-	//if field.DefaultFunc != nil {
+	// if field.DefaultFunc != nil {
 	//	attr.Default = TODO
 	//}
 
 	// TODO: handle ValidateFunc, attempt resolution of constraints for SDKv2 builtins such as StringInSlice, IntBetween, etc.
-	//if field.ValidateFunc != nil {
+	// if field.ValidateFunc != nil {
 	//
 	//}
 
@@ -198,7 +197,7 @@ func (s *extractorSDKv2) typ(valueType schema.ValueType) string {
 }
 
 func (s *extractorSDKv2) nesting(valueType schema.ValueType) string {
-	// TODO: the strings here should become shared constants between sdkv2 adn framework extraction
+	// TODO: the strings here should become shared constants between sdkv2 and framework extraction
 	switch valueType {
 	case schema.TypeList:
 		return "list"

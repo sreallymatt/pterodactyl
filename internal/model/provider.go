@@ -1,6 +1,10 @@
 package model
 
-import "github.com/hashicorp/hcl/v2"
+import (
+	"maps"
+
+	"github.com/hashicorp/hcl/v2"
+)
 
 type Provider struct {
 	Name               string
@@ -64,21 +68,10 @@ func (p *Provider) Merge(additional *Provider) {
 		}
 	}
 
-	for name, entity := range additional.EphemeralResources {
-		p.EphemeralResources[name] = entity
-	}
-
-	for name, entity := range additional.ListResources {
-		p.ListResources[name] = entity
-	}
-
-	for name, entity := range additional.Actions {
-		p.Actions[name] = entity
-	}
-
-	for name, entity := range additional.Functions {
-		p.Functions[name] = entity
-	}
+	maps.Copy(p.EphemeralResources, additional.EphemeralResources)
+	maps.Copy(p.ListResources, additional.ListResources)
+	maps.Copy(p.Actions, additional.Actions)
+	maps.Copy(p.Functions, additional.Functions)
 
 	// TODO: either remove since unused or expose diag errors/warnings
 	p.Diagnostics = append(p.Diagnostics, additional.Diagnostics...)

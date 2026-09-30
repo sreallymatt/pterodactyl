@@ -33,7 +33,11 @@ func bridge(mode, short string) *cobra.Command {
 				return fmt.Errorf("writing output: %w", err)
 			}
 			if false { // TODO: remove, this is temporary for testing / development purposes
-				defer r.Cleanup() // TODO: closure?
+				defer func() {
+					if err := r.Cleanup(); err != nil {
+						command.PrintErrf("cleaning up runner: %+v\n", err)
+					}
+				}()
 			}
 
 			args := []string{"run", runner.Path}
@@ -44,14 +48,11 @@ func bridge(mode, short string) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				//defer func() {
-				//	_ = os.Remove(modfile)
-				//	_ = os.Remove(filepath.Join(".pterodactyl", "go.dev.sum"))
-				//}()
 				args = []string{"run", "-mod=mod", "-modfile=" + modfile, runner.Path}
 			}
 			///
 
+			//nolint:gosec // G204: executable and arguments are fixed internally.
 			cmd := exec.CommandContext(command.Context(), "go", args...)
 			cmd.Env = append(os.Environ(), "PTERODACTYL_MODE="+mode) // TODO: constant for env vars
 			cmd.Stdin = os.Stdin
@@ -75,12 +76,14 @@ func localModFile(localModule string) (string, error) {
 
 	path := filepath.Join(".pterodactyl", "go.dev.mod")
 	contents := string(rootMod) + "\nrequire github.com/sreallymatt/pterodactyl v0.0.0\nreplace github.com/sreallymatt/pterodactyl => " + filepath.Clean(localModule) + "\n"
-	if err := os.WriteFile(path, []byte(contents), 0o644); err != nil {
+	//nolint:gosec // G703: input only affects file contents
+	if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
 		return "", err
 	}
 
 	if sums, err := os.ReadFile("go.sum"); err == nil {
-		if err := os.WriteFile(filepath.Join(".pterodactyl", "go.dev.sum"), sums, 0o644); err != nil {
+		//nolint:gosec // G703: input only affects file contents
+		if err := os.WriteFile(filepath.Join(".pterodactyl", "go.dev.sum"), sums, 0o600); err != nil {
 			return "", err
 		}
 	}

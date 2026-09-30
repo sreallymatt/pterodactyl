@@ -13,17 +13,16 @@ import (
 )
 
 type extractorFramework struct {
-	ProviderName string
 	Provider     provider.Provider
-
-	ctx context.Context
+	ctx          context.Context
+	ProviderName string
 }
 
 // TODO: consider handling this internal to the package?
-func newFrameworkExtractor(ctx context.Context, name string, provider provider.Provider) *extractorFramework {
+func newFrameworkExtractor(ctx context.Context, name string, p provider.Provider) *extractorFramework {
 	return &extractorFramework{
 		ProviderName: name,
-		Provider:     provider,
+		Provider:     p,
 
 		ctx: ctx,
 	}
@@ -139,7 +138,7 @@ func (f *extractorFramework) schema(entity any) (reflect.Value, error) {
 
 	schema := schemaResponse.Elem().FieldByName("schema") // TODO: const
 	if !schema.IsValid() {
-		return reflect.Value{}, fmt.Errorf("schema response has no `schema` field") // TODO: const for `schema`
+		return reflect.Value{}, errors.New("schema response has no `schema` field") // TODO: const for `schema`
 	}
 	return schema, nil
 }
@@ -228,7 +227,7 @@ func (f *extractorFramework) attribute(name string, value reflect.Value, parent 
 	}
 
 	// TODO: handling of static defaults? e.g. StaticBool
-	if field := value.FieldByName("Default"); field.IsValid() && !(field.Kind() == reflect.Interface && field.IsNil()) {
+	if field := value.FieldByName("Default"); field.IsValid() && (field.Kind() != reflect.Interface || !field.IsNil()) {
 		attr.Default = &model.Default{Value: fmt.Sprintf("%T", field.Interface()), Dynamic: true}
 	}
 
@@ -394,7 +393,7 @@ func (f *extractorFramework) name(entity any, providerTypeName string) (string, 
 	v := reflect.ValueOf(entity)
 	method := v.MethodByName("Metadata")
 	if !method.IsValid() || method.Type().NumIn() != 3 {
-		return "", fmt.Errorf("does not implement Framework Metadata") // TODO: more information added to err msg?
+		return "", errors.New("does not implement Framework Metadata") // TODO: more information added to err msg?
 	}
 
 	request := reflect.New(method.Type().In(1)).Elem()
@@ -407,7 +406,7 @@ func (f *extractorFramework) name(entity any, providerTypeName string) (string, 
 
 	name := response.Elem().FieldByName("TypeName")
 	if !name.IsValid() || name.String() == "" {
-		return "", fmt.Errorf("framework entity returned an empty type name") // TODO: more info here or from caller wrapped err
+		return "", errors.New("framework entity returned an empty type name") // TODO: more info here or from caller wrapped err
 	}
 
 	return name.String(), nil

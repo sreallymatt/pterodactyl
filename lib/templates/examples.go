@@ -97,7 +97,7 @@ func (p *Page) LoadExamples(root string) error {
 		}
 
 		path := filepath.Join(directory, name)
-		contents, err := os.ReadFile(path)
+		contents, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
 			return fmt.Errorf("reading example %q: %w", path, err)
 		}

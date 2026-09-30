@@ -30,7 +30,7 @@ func NewRunner(cfg *config.Config) (*Runner, error) {
 	if cfg.Integration.SDKv2 != nil {
 		factory := cfg.Integration.SDKv2
 		if factory.Package == "" || factory.Factory == "" {
-			return nil, fmt.Errorf("both `integration.sdkv2.package` and `integration.sdkv2.factory` must be set in config") // TODO: config error
+			return nil, errors.New("both `integration.sdkv2.package` and `integration.sdkv2.factory` must be set in config") // TODO: config error
 		}
 
 		r.SDKv2 = &Factory{
@@ -43,7 +43,7 @@ func NewRunner(cfg *config.Config) (*Runner, error) {
 	if cfg.Integration.Framework != nil {
 		factory := cfg.Integration.Framework
 		if factory.Package == "" || factory.Factory == "" {
-			return nil, fmt.Errorf("both `integration.framework.package` and `integration.framework.factory` must be set in config") // TODO: config error
+			return nil, errors.New("both `integration.framework.package` and `integration.framework.factory` must be set in config") // TODO: config error
 		}
 
 		r.Framework = &Factory{
@@ -55,18 +55,18 @@ func NewRunner(cfg *config.Config) (*Runner, error) {
 	}
 
 	if r.SDKv2 == nil && r.Framework == nil {
-		return nil, fmt.Errorf("configure integration.sdkv2 and/or integration.framework before generating documentation") // TODO: config error
+		return nil, errors.New("configure integration.sdkv2 and/or integration.framework before generating documentation") // TODO: config error
 	}
 
 	return r, nil
 }
 
-// TODO: rename / better name?
+// Factory - TODO: rename / better name?
 type Factory struct {
 	Package        string
 	Factory        string
-	RequireContext bool     // TODO: rename RequireContext
-	Arguments      []string // TODO: rename AdditionalArguments?
+	Arguments      []string
+	RequireContext bool
 }
 
 func (r *Runner) Template() ([]byte, error) {
@@ -109,7 +109,7 @@ func (r *Runner) Cleanup() error {
 	}
 
 	if len(errs) > 0 {
-		return fmt.Errorf("cleaning up runner: %s", errors.Join(errs...))
+		return fmt.Errorf("cleaning up runner: %w", errors.Join(errs...))
 	}
 
 	return nil

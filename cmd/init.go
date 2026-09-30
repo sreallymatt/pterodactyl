@@ -19,7 +19,7 @@ func initCmd() *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "init --provider-type TYPE",
-		Short: "Initialize pterodactyl configuration for documentation generation",
+		Short: "Initialise pterodactyl configuration for documentation generation",
 		RunE: func(_ *cobra.Command, _ []string) (err error) {
 			if !slices.Contains(config.ProviderTypes(), providerType) {
 				return fmt.Errorf("--provider-type must be one of %s", strings.Join(config.ProviderTypes(), ","))
@@ -69,7 +69,7 @@ func initCmd() *cobra.Command {
 	}
 
 	cmd.Flags().StringVarP(&providerDir, "provider-directory", "d", "", "Provider source directory (defaults to current directory)")
-	cmd.Flags().StringVarP(&providerType, "provider-type", "t", "", fmt.Sprintf("Provider type: %s", strings.Join(config.ProviderTypes(), ",")))
+	cmd.Flags().StringVarP(&providerType, "provider-type", "t", "", "Provider type: "+strings.Join(config.ProviderTypes(), ","))
 	cmd.Flags().BoolVarP(&force, "force", "f", false, fmt.Sprintf("Overwrite existing configuration file at the default path (%s)", config.DefaultConfigPath))
 	_ = cmd.MarkFlagRequired("provider-type")
 
@@ -81,12 +81,12 @@ func initCmd() *cobra.Command {
 func providerFromModule(directory string) string {
 	name := "example"
 
-	data, err := os.ReadFile(filepath.Join(directory, "go.mod"))
+	data, err := os.ReadFile(filepath.Join(filepath.Clean(directory), "go.mod"))
 	if err != nil {
 		return name
 	}
 
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) == 2 && fields[0] == "module" {
 			return strings.TrimPrefix(filepath.Base(fields[1]), "terraform-provider-")

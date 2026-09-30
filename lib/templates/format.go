@@ -6,7 +6,7 @@ import "strings"
 func constraintText(value string) string {
 	value = strings.TrimSpace(value)
 
-	for _, prefix := range []string{"Validation:", "Plan modifier:", "State normalization:"} {
+	for _, prefix := range []string{"Validation:", "Plan modifier:", "State normalisation:"} {
 		if remainder, ok := strings.CutPrefix(value, prefix); ok {
 			value = remainder
 

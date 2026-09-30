@@ -26,10 +26,10 @@ const (
 var builtinTemplates embed.FS
 
 type Engine struct {
-	options           config.TemplatesConfig
-	templates         *template.Template
 	content           fs.FS
+	templates         *template.Template
 	providerTemplates map[string]struct{}
+	options           config.TemplatesConfig
 }
 
 func New(options config.TemplatesConfig) (*Engine, error) {
