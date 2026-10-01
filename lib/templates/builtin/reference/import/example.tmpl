@@ -1,7 +1,0 @@
-{{ if .HasStaticImport -}}
-{{ paragraphs (render "import/identity" .) (render "import/id" .) (render "import/command" .) }}
-{{- else -}}
-```shell
-terraform import {{ .Entity.Name }}.example {{ quote .ImportID }}
-```
-{{- end -}}

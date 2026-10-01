@@ -27,38 +27,20 @@ func (e Example) Markdown() string {
 	return fence + e.Language + "\n" + e.Content + "\n" + fence
 }
 
-func (p *Page) LoadExamples(root string) error {
-	if root == "" {
-		root = DefaultExamplesDirectory
+func (p *Page) LoadExamples(directory string) error {
+	if directory == "" {
+		directory = DefaultExamplesDirectory
 	}
 
-	var directory, prefix string
+	prefix := string(p.Entity.Kind)
+
 	suffix := ".tf"
-
-	switch p.Entity.Kind {
-	case model.EntityKindProvider:
-		directory, prefix = "provider", "provider"
-	case model.EntityKindResource:
-		directory, prefix = "resources", "resource"
-	case model.EntityKindDataSource:
-		directory, prefix = "data-sources", "data-source"
-	case model.EntityKindEphemeralResource:
-		directory, prefix = "ephemeral-resources", "ephemeral-resource"
-	case model.EntityKindListResource:
-		directory, prefix, suffix = "list-resources", "list-resource", ".tfquery.hcl"
-	case model.EntityKindFunction:
-		directory, prefix = "functions", "function"
-	case model.EntityKindAction:
-		directory, prefix = "actions", "action"
-	// case model.EntityKindStateStore: TODO: implement state-stores
-	//	directory, prefix = "state-stores", "state-store"
-	default:
-		return nil
+	if p.Entity.Kind == model.EntityKindListResource {
+		suffix = ".tfquery.hcl"
 	}
 
-	directory = filepath.Join(root, directory)
 	if p.Entity.Kind != model.EntityKindProvider {
-		directory = filepath.Join(directory, p.Entity.Name)
+		directory = filepath.Join(directory, strings.TrimPrefix(p.Entity.Name, p.Provider+"_"))
 	}
 
 	files, err := os.ReadDir(directory)
@@ -71,28 +53,31 @@ func (p *Page) LoadExamples(root string) error {
 	}
 
 	for _, file := range files {
+		if file.IsDir() {
+			continue
+		}
+
 		name := file.Name()
 		matched, _ := filepath.Match(prefix+"*"+suffix, name)
 
-		var target *Example
+		target := &p.Examples
 		language := "terraform"
 
-		if p.Entity.Kind == model.EntityKindResource {
-			switch name {
-			case "import.sh":
-				target, language = p.ImportCommand, "shell"
-			case "import-by-string-id.tf":
-				target = p.ImportIDConfig
-			case "import-by-identity.tf":
-				target = p.ImportIdentityConfig
+		if p.Entity.Kind == model.EntityKindResource && strings.HasPrefix(name, "import") {
+			switch filepath.Ext(name) {
+			case ".sh":
+				matched, target, language = true, &p.ImportExamples, "shell"
+			case ".tf":
+				matched, target = true, &p.ImportExamples
 			}
 		}
 
-		if p.Entity.Kind == model.EntityKindAction && name == "invoke.sh" {
-			target, language = p.Invocation, "shell"
+		invocation := p.Entity.Kind == model.EntityKindAction && name == "invoke.sh"
+		if invocation {
+			matched, language = true, "shell"
 		}
 
-		if !matched && target == nil {
+		if !matched {
 			continue
 		}
 
@@ -113,10 +98,10 @@ func (p *Page) LoadExamples(root string) error {
 			Content:  content,
 		}
 
-		if target != nil {
-			*target = example
+		if invocation {
+			p.Invocation = &example
 		} else {
-			p.Examples = append(p.Examples, example)
+			*target = append(*target, example)
 		}
 	}
 

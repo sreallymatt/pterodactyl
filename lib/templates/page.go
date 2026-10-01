@@ -9,17 +9,15 @@ import (
 
 // Page is the context for page and schema components.
 type Page struct {
-	Entity               *model.Entity
-	ImportCommand        *Example
-	ImportIDConfig       *Example
-	ImportIdentityConfig *Example
-	Invocation           *Example
-	Provider             string
-	RegistryFormat       string
-	TitleKind            string
-	Description          string
-	Entries              Entries
-	Examples             []Example
+	Entity         *model.Entity
+	Invocation     *Example
+	Provider       string
+	RegistryFormat string
+	TitleKind      string
+	Description    string
+	Entries        Entries
+	Examples       []Example
+	ImportExamples []Example
 }
 
 func NewPage(provider, registryFormat string, entity *model.Entity) *Page {
@@ -38,10 +36,6 @@ func NewPage(provider, registryFormat string, entity *model.Entity) *Page {
 	p.Entries = p.entries(entity.Attributes, nil)
 
 	return p
-}
-
-func (p *Page) HasStaticImport() bool {
-	return p.ImportCommand != nil || p.ImportIDConfig != nil || p.ImportIdentityConfig != nil
 }
 
 func (p *Page) entries(attributes *model.Attributes, parent *Entry) Entries {
@@ -90,12 +84,4 @@ func (p *Page) Timeouts() []*Timeout {
 	}
 
 	return timeouts
-}
-
-func (p *Page) ImportID() string {
-	if p.Entity.Import != nil && p.Entity.Import.ExampleID != "" {
-		return p.Entity.Import.ExampleID
-	}
-
-	return "<resource-id>"
 }

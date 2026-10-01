@@ -1,5 +1,16 @@
-{{ if or .HasStaticImport .Entity.Import -}}
+{{ if or .ImportExamples .Entity.Import -}}
 ## Import
+{{- with trimSpace (render "import/introduction" .) }}
 
-{{ paragraphs (render "import/introduction" .) (render "import/example" .) }}
+{{ . }}
+{{- end }}
+{{- range .ImportExamples }}
+
+{{ .Markdown }}
+{{- else }}
+
+```shell
+terraform import {{ .Entity.Name }}.example "<resource-id>"
+```
+{{- end }}
 {{- end -}}
