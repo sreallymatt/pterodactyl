@@ -6,7 +6,7 @@ type EntityKind string
 const (
 	EntityKindProvider          EntityKind = "provider"
 	EntityKindResource          EntityKind = "resource"
-	EntityKindDataSource        EntityKind = "datasource"
+	EntityKindDataSource        EntityKind = "data-source"
 	EntityKindEphemeralResource EntityKind = "ephemeral-resource"
 	EntityKindListResource      EntityKind = "list-resource"
 	EntityKindAction            EntityKind = "action"
