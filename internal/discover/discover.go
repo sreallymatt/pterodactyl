@@ -156,7 +156,7 @@ func (s *source) factory(e expression, framework bool, sdk expression) *config.F
 	params := fields(fn.decl.Type.Params)
 	results := fields(fn.decl.Type.Results)
 
-	if len(params) > 0 && fn.file.isAPI(params[0], "context", "RequireContext") {
+	if len(params) > 0 && fn.file.isAPI(params[0], "context", "Context") {
 		result.RequireContext = true
 		params = params[1:]
 	}
