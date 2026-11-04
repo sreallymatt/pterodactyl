@@ -99,5 +99,5 @@ func providerFromModule(directory string) string {
 // tODO: remove once local dev is finished
 func localModuleDir() string {
 	_, source, _, _ := runtime.Caller(0)
-	return filepath.Clean(filepath.Join(filepath.Dir(source), "..", ".."))
+	return filepath.Clean(filepath.Join(filepath.Dir(source), ".."))
 }

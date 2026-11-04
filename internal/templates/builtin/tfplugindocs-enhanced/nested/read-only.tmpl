@@ -1,0 +1,5 @@
+{{ with readOnly . -}}
+#### Read-Only
+
+{{ range . }}{{ render "entry" . }}{{ end }}
+{{- end -}}

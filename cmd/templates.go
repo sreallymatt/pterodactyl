@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/sreallymatt/pterodactyl/internal/config"
-	"github.com/sreallymatt/pterodactyl/lib/templates"
+	"github.com/sreallymatt/pterodactyl/internal/templates"
 )
 
 func templatesCmd() *cobra.Command {

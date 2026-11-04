@@ -1,15 +1,11 @@
 package config
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 
 	"github.com/hashicorp/hcl/v2/hclsimple"
-	"github.com/sreallymatt/pterodactyl/internal/model"
 )
 
 const (
@@ -29,29 +25,7 @@ const (
 	defaultConfigFileName  = "config.hcl"
 )
 
-var (
-	DefaultConfigPath = filepath.Join(defaultConfigDirectory, defaultConfigFileName)
-
-	// TODO: revisit this, should this be exposed in a different manner? (e.g. receiver func for Model)
-	docsSubdirectory = map[model.EntityKind]string{
-		model.EntityKindResource:          "resources",
-		model.EntityKindDataSource:        "data-sources",
-		model.EntityKindEphemeralResource: "ephemeral-resources",
-		model.EntityKindListResource:      "list-resources",
-		model.EntityKindAction:            "actions",
-		model.EntityKindFunction:          "functions",
-	}
-
-	// TODO: same as above
-	legacyDocsSubdirectory = map[model.EntityKind]string{
-		model.EntityKindResource:          "r",
-		model.EntityKindDataSource:        "d",
-		model.EntityKindEphemeralResource: "ephemeral-resources",
-		model.EntityKindListResource:      "list-resources",
-		model.EntityKindAction:            "actions",
-		model.EntityKindFunction:          "functions",
-	}
-)
+var DefaultConfigPath = filepath.Join(defaultConfigDirectory, defaultConfigFileName)
 
 //nolint:govet // Field ordering is intentional for readability, performance benefit of reordering negligible
 type Config struct {
@@ -59,6 +33,7 @@ type Config struct {
 	Provider       ProviderConfig     `hcl:"provider,block"`
 	Integration    IntegrationConfig  `hcl:"integration,block"`
 	Generation     *GenerationConfig  `hcl:"generation,block"`
+	Extraction     *ExtractionConfig  `hcl:"extraction,block"`
 	Templates      *TemplatesConfig   `hcl:"templates,block"`
 	Development    *DevelopmentConfig `hcl:"development,block"`
 	// Plugins        []PluginConfig     `hcl:"plugin,block"`
@@ -93,6 +68,10 @@ type GenerationConfig struct {
 	Functions          bool `hcl:"functions,optional"`
 }
 
+type ExtractionConfig struct {
+	SDKv2Validators bool `hcl:"sdkv2_validators,optional"`
+}
+
 type TemplatesConfig struct {
 	Format             string `hcl:"format,optional"`
 	TemplatesDirectory string `hcl:"templates_directory,optional"`
@@ -100,20 +79,6 @@ type TemplatesConfig struct {
 	TFPluginDocsTypes  bool   `hcl:"tfplugindocs_types,optional"`
 }
 
-func (t TemplatesConfig) Validate() error {
-	if t.Format == "" || slices.Contains(t.Formats(), t.Format) {
-		return nil
-	}
-
-	return fmt.Errorf("unknown template `format` %q (expected one of %s)", t.Format, strings.Join(t.Formats(), ", "))
-}
-
-func (t TemplatesConfig) Formats() []string {
-	return []string{FormatTFPluginDocs, FormatTFPluginDocsEnhanced, FormatReference}
-}
-
-// DevelopmentConfig is intentionally local-only. It lets a provider bridge use
-// this checkout before pterodactylv2 has been published as a Go module.
 // TODO: remove
 type DevelopmentConfig struct {
 	LocalModule string `hcl:"local_module"`
@@ -129,7 +94,6 @@ type DevelopmentConfig struct {
 //}
 
 func Load(path string) (*Config, error) {
-	// TODO: allow config location overrides?
 	if filepath.Clean(path) != DefaultConfigPath {
 		return nil, fmt.Errorf("configuration must be loaded from %q", DefaultConfigPath)
 	}
@@ -157,66 +121,4 @@ func ProviderTypes() []string {
 		ProviderTypeSDKv2,
 		ProviderTypeMux,
 	}
-}
-
-func (c *Config) Generates(kind model.EntityKind) bool {
-	if c.Generation == nil {
-		return false
-	}
-
-	switch kind {
-	case model.EntityKindProvider:
-		return c.Generation.ProviderIndex
-	case model.EntityKindResource:
-		return c.Generation.Resources
-	case model.EntityKindDataSource:
-		return c.Generation.DataSources
-	case model.EntityKindEphemeralResource:
-		return c.Generation.EphemeralResources
-	case model.EntityKindListResource:
-		return c.Generation.ListResources
-	case model.EntityKindAction:
-		return c.Generation.Actions
-	case model.EntityKindFunction:
-		return c.Generation.Functions
-	default:
-		return false
-	}
-}
-
-func (c *Config) Validate() error {
-	// TODO: make error msgs consistent
-	if err := c.Templates.Validate(); err != nil {
-		return fmt.Errorf("validating `templates`: %w", err)
-	}
-
-	switch c.Provider.Type {
-	case ProviderTypeFramework, ProviderTypeSDKv2, ProviderTypeMux:
-	default:
-		return fmt.Errorf("`provider.type` must be one of `%s`, `%s`, or `%s`", ProviderTypeFramework, ProviderTypeSDKv2, ProviderTypeMux)
-	}
-
-	if c.Provider.Name == "" {
-		return errors.New("`provider.name` is required")
-	}
-
-	if c.RegistryFormat != RegistryFormatLegacy && c.RegistryFormat != RegistryFormatDocs {
-		return fmt.Errorf("`registry_format` must be `%s` or `%s`", RegistryFormatDocs, RegistryFormatLegacy)
-	}
-
-	return nil
-}
-
-func (c *Config) DocumentationDirectory(path string) string {
-	if c.RegistryFormat == RegistryFormatLegacy {
-		return filepath.Join(path, "website", "docs")
-	}
-	return filepath.Join(path, "docs")
-}
-
-func (c *Config) EntityDirectory(kind model.EntityKind) string {
-	if c.RegistryFormat == RegistryFormatLegacy {
-		return legacyDocsSubdirectory[kind]
-	}
-	return docsSubdirectory[kind]
 }

@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/sreallymatt/pterodactyl/internal/config"
-	"github.com/sreallymatt/pterodactyl/internal/extract"
+	"github.com/sreallymatt/pterodactyl/internal/extract/provider"
 	"github.com/sreallymatt/pterodactyl/internal/model"
 )
 
@@ -32,7 +32,7 @@ func Generate(ctx context.Context, options Options) error {
 		return err
 	}
 
-	p, err := extract.Provider(ctx, cfg, options.SDKv2Provider, options.FrameworkProvider)
+	p, err := provider.Extract(ctx, cfg, options.SDKv2Provider, options.FrameworkProvider)
 	if err != nil {
 		return fmt.Errorf("extracting provider data: %w", err)
 	}

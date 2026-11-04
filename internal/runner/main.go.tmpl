@@ -14,27 +14,42 @@ import (
 )
 
 func main() {
+	ctx := context.Background()
 {{- if .SDKv2 }}
 {{- if .SDKv2.RequireContext }}
-	sdkv2, err := sdkv2provider.{{ .SDKv2.Factory }}(context.Background())
+
+	sdkv2, err := sdkv2provider.{{ .SDKv2.Factory }}(ctx)
 	if err != nil {
 		log.Fatal(err)
-    }
+	}
 {{- else }}
+
 	sdkv2 := sdkv2provider.{{ .SDKv2.Factory }}()
 {{- end }}
 {{- end }}
 {{- if .Framework }}
 {{- if .Framework.RequireContext }}
-	framework, err := frameworkprovider.{{ .Framework.Factory }}(context.Background(){{ range .Framework.Arguments }}, {{ . }}{{ end }})
+
+	framework, err := frameworkprovider.{{ .Framework.Factory }}(ctx{{ range .Framework.Arguments }}, {{ . }}{{ end }})
 	if err != nil {
 		log.Fatal(err)
 	}
 {{- else }}
-	framework := frameworkprovider.{{ .Framework.Factory }}({{ range $i, $a := .Framework.Arguments }}{{ if $i }}, {{ end }}{{ $a }}{{ end }})
+
+	framework := frameworkprovider.{{ .Framework.Factory }}({{ range $i, $argument := .Framework.Arguments }}{{ if $i }}, {{ end }}{{ $argument }}{{ end }})
 {{- end }}
 {{- end }}
-	if err := render.Generate(context.Background(), render.Options{{ "{" }}{{ if .SDKv2 }}SDKv2Provider: sdkv2{{ if .Framework }}, {{ end }}{{ end }}{{ if .Framework }}FrameworkProvider: framework{{ end }}{{ "}" }}); err != nil {
+
+	options := render.Options{
+{{- if .SDKv2 }}
+		SDKv2Provider: sdkv2,
+{{- end }}
+{{- if .Framework }}
+		FrameworkProvider: framework,
+{{- end }}
+	}
+
+	if err := render.Generate(ctx, options); err != nil {
 		log.Fatal(err)
 	}
 }

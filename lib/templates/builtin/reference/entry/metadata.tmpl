@@ -1,1 +1,0 @@
-{{ if ne .Appearance "output" }}{{ if .Schema.Required }}(Required) {{ else if .Schema.Optional }}(Optional) {{ end }}{{ end }}{{ if .Schema.Sensitive }}(Sensitive) {{ end }}{{ if .Schema.WriteOnly }}(Write-only) {{ end -}}

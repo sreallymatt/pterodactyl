@@ -10,7 +10,7 @@ import (
 	"github.com/sreallymatt/pterodactyl/internal/config"
 	"github.com/sreallymatt/pterodactyl/internal/fileutils"
 	"github.com/sreallymatt/pterodactyl/internal/model"
-	"github.com/sreallymatt/pterodactyl/lib/templates"
+	"github.com/sreallymatt/pterodactyl/internal/templates"
 )
 
 const (

@@ -30,6 +30,11 @@ generation {
   functions           = false
 }
 
+# Uncomment to opt-in to best-effort extraction of SDKv2 constraints based on common SDKv2 ValidateFuncs (e.g. StringInSlice)
+# extraction {
+#   sdkv2_validators = true
+# }
+
 {{ if .LocalModule }}# Temp, TODO remove
 development {
   local_module = {{ quote .LocalModule }}
