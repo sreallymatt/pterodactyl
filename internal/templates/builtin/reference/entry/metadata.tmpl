@@ -1,0 +1,9 @@
+{{- $status := "" -}}
+{{- if ne .Appearance "output" -}}
+  {{- if .Schema.Required -}}{{- $status = "Required" -}}
+  {{- else if .Schema.Optional -}}{{- $status = "Optional" -}}{{- end -}}
+{{- end -}}
+{{- if or $status .Schema.Sensitive .Schema.WriteOnly -}}
+({{ $status }}{{ if .Schema.Sensitive }}{{ if $status }}, {{ end }}Sensitive{{ end }}{{ if .Schema.WriteOnly }}{{ if or $status .Schema.Sensitive }}, {{ end }}Write-only{{ end }})
+{{- " " -}}
+{{- end -}}

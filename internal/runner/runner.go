@@ -5,8 +5,10 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"go/format"
 	"os"
 	"path/filepath"
+	"runtime"
 	"text/template"
 
 	"github.com/sreallymatt/pterodactyl/internal/config"
@@ -14,6 +16,10 @@ import (
 
 const (
 	Path = ".pterodactyl/.runner/main.go"
+
+	binaryName           = "runner"
+	goosWindows          = "windows"
+	goosWindowsExtension = ".exe"
 )
 
 //go:embed main.go.tmpl
@@ -24,7 +30,7 @@ type Runner struct {
 	Framework *Factory
 }
 
-func NewRunner(cfg *config.Config) (*Runner, error) {
+func New(cfg *config.Config) (*Runner, error) {
 	r := &Runner{}
 
 	if cfg.Integration.SDKv2 != nil {
@@ -61,6 +67,14 @@ func NewRunner(cfg *config.Config) (*Runner, error) {
 	return r, nil
 }
 
+func (*Runner) BinaryPath() string {
+	name := binaryName
+	if runtime.GOOS == goosWindows {
+		name += goosWindowsExtension
+	}
+	return filepath.Join(filepath.Dir(Path), name)
+}
+
 // Factory - TODO: rename / better name?
 type Factory struct {
 	Package        string
@@ -79,7 +93,12 @@ func (r *Runner) Template() ([]byte, error) {
 	if err := tmpl.Execute(&buf, r); err != nil {
 		return nil, fmt.Errorf("executing runner template: %w", err)
 	}
-	return buf.Bytes(), nil
+	result, err := format.Source(buf.Bytes())
+	if err != nil {
+		return nil, fmt.Errorf("formatting runner source: %w", err)
+	}
+
+	return result, nil
 }
 
 func (r *Runner) Write() error {
@@ -102,7 +121,7 @@ func (r *Runner) Write() error {
 func (r *Runner) Cleanup() error {
 	errs := make([]error, 0)
 
-	for _, p := range []string{Path, filepath.Dir(Path)} {
+	for _, p := range []string{r.BinaryPath(), Path, filepath.Dir(Path)} {
 		if err := os.Remove(p); err != nil {
 			errs = append(errs, err)
 		}

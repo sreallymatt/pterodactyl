@@ -1,0 +1,3 @@
+{{ if .IsListOrSet }}{{ with .Schema.MaxItems }}
+- Maximum items: {{ . }}.
+{{ end }}{{ end -}}

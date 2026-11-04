@@ -1,0 +1,5 @@
+{{ with optional . -}}
+Optional:
+
+{{ range . }}{{ render "entry" . }}{{ end }}
+{{- end -}}

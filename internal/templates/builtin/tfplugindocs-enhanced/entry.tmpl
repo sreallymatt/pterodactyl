@@ -1,0 +1,6 @@
+{{- $description := appendSuffix (render "entry/description" .) (render "entry/nested-reference" .) -}}
+- {{ render "entry/name" . }} {{ render "entry/metadata" . }}{{ with $description }} {{ continuation 2 . }}{{ end }}
+{{- with trimSpace (render "entry/facts" .) }}
+{{ indent 2 . }}
+{{- end -}}
+{{ render "entry/content" . }}

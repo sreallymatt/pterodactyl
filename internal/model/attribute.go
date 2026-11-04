@@ -7,6 +7,12 @@ type Attribute struct {
 	Kind NodeKind
 	Name string
 
+	// SDKv2 marks attributes whose effective nested block limits follow SDKv2 rules.
+	SDKv2 bool
+
+	// TypeOnly marks attributes that only specify a type.
+	TypeOnly bool
+
 	// Path is the absolute path to the attribute
 	// When nested, this will be a slice of len > 1 containing all steps to get to this attribute
 	// otherwise, this is a slice of a single element containing the attribute name
@@ -31,9 +37,9 @@ type Attribute struct {
 	// Default represents a default defined in schema, if the default is constant, its value is stored here in string format
 	Default *Default
 
-	// PossibleValues is a slice of strings of all accepted values
-	// as defined by schema helper functions such as `StringInSlice` (SDKv2, TODO) and `OneOf` (Framework)
-	PossibleValues []string
+	// PossibleValues is a slice of Constraint structs of all accepted values as defined by schema helper functions such as `StringInSlice`, `IntBetween`, etc. (SDKv2 only)
+	// population of these values is opt-in and best-effort based on select known functions.
+	PossibleValues []Constraint
 
 	// Constraints is populated for Framework providers based on validator descriptions
 	Constraints []string
