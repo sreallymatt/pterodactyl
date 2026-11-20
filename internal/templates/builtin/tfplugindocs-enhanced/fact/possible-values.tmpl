@@ -1,3 +1,3 @@
-{{ range possibleValues .Schema.PossibleValues }}
-- {{ . }}
+{{ range .Constraints }}
+- {{ trimSpace (render "fact/possible-values/constraint" .) }}
 {{ end -}}

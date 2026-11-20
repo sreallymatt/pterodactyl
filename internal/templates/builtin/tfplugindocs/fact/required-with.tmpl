@@ -1,3 +1,0 @@
-{{ with .Schema.RequiredWith }}
-- Required with: {{ range $i, $value := . }}{{ if $i }}, {{ end }}{{ code $value }}{{ end }}.
-{{ end -}}

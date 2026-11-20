@@ -41,10 +41,18 @@ development {
 }
 
 {{ end }}templates {
-  # Use "tfplugindocs-enhanced" to add extracted constraints, or "reference" for separate Arguments/Attributes Reference sections.
+  # Use "tfplugindocs-enhanced" to add extracted constraints, or "flat" for separate Arguments/Attributes Reference sections.
   format = "tfplugindocs"
   # Opt in to Number and singular collection element names, such as Map of String, matching tfplugindocs.
   # tfplugindocs_types = true
   # templates_directory = ".pterodactyl/templates"
   examples_directory = ".pterodactyl/examples"
+  # Opt-in to templates and examples that live alongside the code defining an entity.
+  # Globs are relative to the project root and locate an entity's directory using {name} (e.g. `azurerm_resource_group`) and/or {short_name} (e.g. `resource_group`).
+  # `templates_directory` and `examples_directory` are then also looked for within that directory:
+  # - templates take precedence over `templates_directory`, falling back to it and then to the built-in templates
+  # - examples replace only the examples for that same entity (`examples_directory/<short_name>`), all other entities are unaffected
+  # colocation_paths = [
+  #   "internal/services/*/resources/{short_name}",
+  # ]
 }

@@ -1,65 +1,9 @@
 package templates
 
 import (
-	"strconv"
 	"strings"
 	"unicode"
-
-	"github.com/sreallymatt/pterodactyl/internal/model"
 )
-
-// possibleValues formats fully understood SDKv2 constraints.
-func possibleValues(constraints []model.Constraint) []string {
-	var result []string
-	for _, constraint := range constraints {
-		values := constraint.Values
-		start := len(result)
-
-		switch constraint.Type {
-		case model.ConstraintTypeElements:
-			l := len(values)
-			if l == 0 {
-				continue
-			}
-
-			formatted := make([]string, len(values))
-			for i, value := range values {
-				if value == "" || strings.IndexFunc(value, unicode.IsControl) >= 0 {
-					value = strconv.Quote(value)
-				}
-				formatted[i] = code(value)
-			}
-
-			switch len(formatted) {
-			case 1:
-				result = append(result, "The only possible value is ", formatted[0])
-			default:
-				result = append(result, "Possible values include "+conjunctionWithOxfordComma("and", formatted...)+".")
-			}
-		case model.ConstraintTypeRange:
-			if len(values) == 2 {
-				result = append(result, "Value must be between "+code(values[0])+" and "+code(values[1])+" inclusive.")
-			}
-		case model.ConstraintTypeMin:
-			if len(values) == 1 {
-				result = append(result, "Value must be at least "+code(values[0])+".")
-			}
-		case model.ConstraintTypeMax:
-			if len(values) == 1 {
-				result = append(result, "Value must be at most "+code(values[0])+".")
-			}
-		case model.ConstraintTypeStringLengthRange:
-			if len(values) == 2 {
-				result = append(result, "String length must be between "+code(values[0])+" and "+code(values[1])+" characters inclusive.")
-			}
-		}
-
-		if constraint.Element && len(result) > start {
-			result[start] = "For each element: " + result[start]
-		}
-	}
-	return result
-}
 
 // joins elements into a comma-separated string with an oxford comma and a specified conjunction where applicable.
 func conjunctionWithOxfordComma(conjunction string, elements ...string) string {
@@ -76,6 +20,10 @@ func conjunctionWithOxfordComma(conjunction string, elements ...string) string {
 		result += ", " + conjunction + " " + elements[l-1]
 	}
 	return result
+}
+
+func oxfordComma(conjunction string, elements []string) string {
+	return conjunctionWithOxfordComma(conjunction, elements...)
 }
 
 // Remove constraint prefixes if present
@@ -117,6 +65,31 @@ func tfpluginDocsType(value string) string {
 	}
 
 	return value
+}
+
+func fullStop(value string) string {
+	value = strings.TrimRightFunc(value, unicode.IsSpace)
+	if value == "" {
+		return value
+	}
+
+	lastLine := strings.TrimSpace(value[strings.LastIndexAny(value, "\r\n")+1:])
+	for _, prefix := range []string{"```", "~~~", "|"} {
+		if strings.HasPrefix(lastLine, prefix) {
+			return value
+		}
+	}
+
+	if strings.HasSuffix(lastLine, ">") {
+		return value
+	}
+
+	ending := strings.TrimRight(lastLine, `)]"'*_`)
+	if ending != "" && strings.ContainsRune(".!?", rune(ending[len(ending)-1])) {
+		return value
+	}
+
+	return value + "."
 }
 
 // paragraphs joins non-empty components. Markdown including blank lines in descriptions and codeblocks is preserved.
@@ -178,4 +151,14 @@ func code(value string) string {
 	}
 
 	return delimiter + value + delimiter
+}
+
+// codeEach wraps each provided value in backticks using code.
+func codeEach(values []string) []string {
+	result := make([]string, len(values))
+	for i, value := range values {
+		result[i] = code(value)
+	}
+
+	return result
 }

@@ -1,0 +1,1 @@
+{{ if eq (len .Values) 1 }}The only possible value is {{ code (index .Values 0) }}.{{ else }}Possible values include {{ codeEach .Values | oxfordComma "and" }}.{{ end -}}

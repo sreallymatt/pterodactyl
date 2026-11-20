@@ -1,6 +1,5 @@
 package model
 
-// EntityKind - TODO: Consider adding a `String` method
 type EntityKind string
 
 const (
@@ -25,7 +24,6 @@ var NestedEntityKinds = []EntityKind{
 	// EntityKindStateStore,
 }
 
-// Title - TODO: could be replaced with a Title template func of some sort
 func (e EntityKind) Title() string {
 	switch e {
 	case EntityKindProvider:

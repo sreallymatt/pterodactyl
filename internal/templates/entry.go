@@ -35,7 +35,7 @@ func (e *Entry) Description() string {
 		return "No description provided."
 	}
 
-	return e.Schema.Description
+	return fullStop(e.Schema.Description)
 }
 
 func (e *Entry) IsListOrSet() bool {
@@ -43,6 +43,28 @@ func (e *Entry) IsListOrSet() bool {
 	typ := strings.ToLower(e.Schema.Type)
 
 	return mode == model.TypeList || mode == model.TypeSet || typ == model.TypeList || typ == model.TypeSet || strings.HasPrefix(typ, "list of ") || strings.HasPrefix(typ, "set of ")
+}
+
+func (e *Entry) ObjectCollection() string {
+	if !e.isNestedAttribute() {
+		return ""
+	}
+
+	for _, collection := range []string{model.TypeList, model.TypeSet} {
+		if strings.EqualFold(e.Schema.Type, collection+" of objects") {
+			return collection
+		}
+	}
+
+	return ""
+}
+
+func (e *Entry) IsObject() bool {
+	return e.isNestedAttribute() && strings.EqualFold(e.Schema.Type, model.TypeObject)
+}
+
+func (e *Entry) isNestedAttribute() bool {
+	return e.Schema.Kind != model.NodeKindBlock && e.Schema.Nested != nil
 }
 
 func (e *Entry) MinimumItems() int {

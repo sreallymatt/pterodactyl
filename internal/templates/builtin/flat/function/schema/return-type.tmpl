@@ -1,0 +1,9 @@
+{{- with .Return -}}
+{{- with .Children -}}
+## Return Type
+
+{{ if $.Return.IsObject }}The function returns an object with the following attributes:{{ else }}The function returns a collection of objects with the following attributes:{{ end }}
+
+{{ render "schema/return-type/members" . }}
+{{- end -}}
+{{- end -}}

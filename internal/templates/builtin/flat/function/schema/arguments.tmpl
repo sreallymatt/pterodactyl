@@ -1,0 +1,7 @@
+{{ with inputs .Entries }}
+## Arguments
+
+{{ range $index, $entry := . }}
+{{- add $index 1 }}. {{ render "entry" $entry }}
+{{ end }}
+{{- end -}}

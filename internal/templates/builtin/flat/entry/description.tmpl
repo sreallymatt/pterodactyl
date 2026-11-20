@@ -1,0 +1,11 @@
+{{- /* undescribed blocks and objects reference their nested section, which the built-in templates always render below the referencing entry */ -}}
+{{- $undescribed := not (trimSpace .Schema.Description) -}}
+{{ if and $undescribed (eq .Schema.Kind "block") -}}
+The {{ code .Name }} block as defined below.
+{{- else if and $undescribed .ObjectCollection -}}
+A {{ .ObjectCollection }} of {{ code .Name }} objects as defined below.
+{{- else if and $undescribed .IsObject -}}
+The {{ code .Name }} object as defined below.
+{{- else -}}
+{{ .Description }}
+{{- end -}}

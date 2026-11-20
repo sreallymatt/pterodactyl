@@ -1,3 +1,0 @@
-{{ with .Schema.AtLeastOneOf }}
-- At least one of: {{ range $i, $value := . }}{{ if $i }}, {{ end }}{{ code $value }}{{ end }}.
-{{ end -}}

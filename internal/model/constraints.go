@@ -16,3 +16,20 @@ const (
 	ConstraintTypeMax
 	ConstraintTypeStringLengthRange
 )
+
+func (t ConstraintType) String() string {
+	switch t {
+	case ConstraintTypeElements:
+		return "elements"
+	case ConstraintTypeRange:
+		return "range"
+	case ConstraintTypeMin:
+		return "min"
+	case ConstraintTypeMax:
+		return "max"
+	case ConstraintTypeStringLengthRange:
+		return "string-length-range"
+	default:
+		return ""
+	}
+}

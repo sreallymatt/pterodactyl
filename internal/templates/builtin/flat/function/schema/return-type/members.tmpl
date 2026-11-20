@@ -1,0 +1,8 @@
+{{- range $index, $entry := sortByName . -}}
+{{- if $index }}
+{{ end -}}
+- {{ trimSpace (render "entry" $entry) }}
+{{- with $entry.Children }}
+{{ indent 2 (render "schema/return-type/members" .) }}
+{{- end -}}
+{{- end -}}

@@ -12,7 +12,7 @@ const (
 	// TODO: review visibility for each of these
 	FormatTFPluginDocs         = "tfplugindocs"
 	FormatTFPluginDocsEnhanced = "tfplugindocs-enhanced"
-	FormatReference            = "reference" // TODO: rename, `flat`?
+	FormatFlat                 = "flat"
 
 	ProviderTypeFramework = "framework"
 	ProviderTypeSDKv2     = "sdkv2"
@@ -77,6 +77,15 @@ type TemplatesConfig struct {
 	TemplatesDirectory string `hcl:"templates_directory,optional"`
 	ExamplesDirectory  string `hcl:"examples_directory,optional"`
 	TFPluginDocsTypes  bool   `hcl:"tfplugindocs_types,optional"`
+
+	// ColocationPaths opts in to templates and examples that live alongside the code defining an entity.
+	//
+	// Each entry is a glob, relative to the working directory, containing `{name}` and/or `{short_name}` that locates an
+	// entity's directory. `templates_directory` and `examples_directory` are then also resolved relative to that directory.
+	// Colocated templates take precedence over `templates_directory` (falling back to it, then builtins, for anything not
+	// colocated). Colocated examples replace only the central examples for that same entity (`examples_directory/<short_name>`),
+	// examples for every other entity are unaffected.
+	ColocationPaths []string `hcl:"colocation_paths,optional"`
 }
 
 // TODO: remove

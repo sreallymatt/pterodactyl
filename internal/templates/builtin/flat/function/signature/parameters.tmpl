@@ -1,0 +1,6 @@
+{{ with inputs .Entries }}
+{{- $len := (len .) }}
+{{- range $index, $entry := . -}}
+{{- $entry.Name }} {{ lower $entry.Schema.Type }}{{ if $entry.Schema.Optional }}...{{ end }}{{ if ne $len (add $index 1) }}, {{ end }}
+{{- end -}}
+{{- end -}}

@@ -1,4 +1,0 @@
-* {{ render "entry/name" . }} - {{ render "entry/metadata" . }}{{ continuation 2 (appendSuffix (render "entry/description" .) (printf "%s%s" (render "entry/facts" .) (render "entry/nested-reference" .))) }}
-{{- with trimSpace (render "entry/content" .) }}
-{{ indent 2 . }}
-{{- end -}}

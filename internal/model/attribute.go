@@ -68,4 +68,15 @@ type Attribute struct {
 
 	// Nested contains all nested attributes for the parent attribute if the nested element is an object
 	Nested *Attributes
+
+	// The remaining items apply only to functions
+
+	// Return indicates whether this attribute is a return value
+	Return bool
+
+	// AllowNull indicates whether this attribute allows null values
+	AllowNull bool
+
+	// AllowUnknown indicates whether this attribute allows unknown values
+	AllowUnknown bool
 }
