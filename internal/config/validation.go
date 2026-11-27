@@ -16,7 +16,7 @@ func (t TemplatesConfig) Validate() error {
 }
 
 func (t TemplatesConfig) Formats() []string {
-	return []string{FormatTFPluginDocs, FormatTFPluginDocsEnhanced, FormatReference}
+	return []string{FormatTFPluginDocs, FormatTFPluginDocsEnhanced, FormatFlat}
 }
 
 func (c *Config) Validate() error {
