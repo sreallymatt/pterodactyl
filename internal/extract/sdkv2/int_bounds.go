@@ -1,12 +1,8 @@
 package sdkv2
 
 import (
-	"fmt"
-	"math"
-	"regexp"
 	"strconv"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/sreallymatt/pterodactyl/internal/model"
 )
 
@@ -16,105 +12,73 @@ type (
 	IntAtMostExtractor  struct{}
 )
 
-var integerValue = regexp.MustCompile(`^-?[0-9]+$`)
-
 var (
-	_ ValidatorExtractor = &IntBetweenExtractor{}
-	_ ValidatorExtractor = &IntAtLeastExtractor{}
-	_ ValidatorExtractor = &IntAtMostExtractor{}
+	_ ValidatorExtractor = IntBetweenExtractor{}
+	_ ValidatorExtractor = IntAtLeastExtractor{}
+	_ ValidatorExtractor = IntAtMostExtractor{}
 )
 
-func (i IntBetweenExtractor) Matches(name string, typ schema.ValueType) bool {
-	return matchesValidator(name, i.ValidateFuncName(), typ, schema.TypeInt)
-}
+func (IntBetweenExtractor) Extract(message string, value any) (model.Constraint, bool) {
+	if _, ok := value.(int); !ok {
+		return model.Constraint{}, false
+	}
 
-func (i IntBetweenExtractor) Extract(fn schema.SchemaValidateFunc) []model.Constraint {
-	return extractIntegerConstraint(fn, i.ValidateFuncName())
+	return extractRange(message, "expected ", ")"+gotSuffix(value), model.ConstraintTypeRange)
 }
 
 func (IntBetweenExtractor) ValidateFuncName() string {
 	return "IntBetween"
 }
 
-func (i IntAtLeastExtractor) Matches(name string, typ schema.ValueType) bool {
-	return matchesValidator(name, i.ValidateFuncName(), typ, schema.TypeInt)
-}
-
-func (i IntAtLeastExtractor) Extract(fn schema.SchemaValidateFunc) []model.Constraint {
-	return extractIntegerConstraint(fn, i.ValidateFuncName())
+func (IntAtLeastExtractor) Extract(message string, value any) (model.Constraint, bool) {
+	return extractIntBound(message, value, " to be at least (", model.ConstraintTypeMin)
 }
 
 func (IntAtLeastExtractor) ValidateFuncName() string {
 	return "IntAtLeast"
 }
 
-func (i IntAtMostExtractor) Matches(name string, typ schema.ValueType) bool {
-	return matchesValidator(name, i.ValidateFuncName(), typ, schema.TypeInt)
-}
-
-func (i IntAtMostExtractor) Extract(fn schema.SchemaValidateFunc) []model.Constraint {
-	return extractIntegerConstraint(fn, i.ValidateFuncName())
+func (IntAtMostExtractor) Extract(message string, value any) (model.Constraint, bool) {
+	return extractIntBound(message, value, " to be at most (", model.ConstraintTypeMax)
 }
 
 func (IntAtMostExtractor) ValidateFuncName() string {
 	return "IntAtMost"
 }
 
-func extractIntegerConstraint(fn schema.SchemaValidateFunc, name string) []model.Constraint {
-	for _, value := range []int{math.MinInt, math.MaxInt} {
-		message := probe(fn, value)
-		prefix := "expected " + probeKey + " to be "
-		suffix := fmt.Sprintf(", got %d", value)
-
-		body, ok := validatorMessageBody(message, prefix, suffix)
-		if !ok {
-			continue
-		}
-
-		if constraint := integerConstraint(name, body); constraint != nil {
-			return []model.Constraint{*constraint}
-		}
+func extractRange(message, prefix, suffix string, constraintType model.ConstraintType) (model.Constraint, bool) {
+	body, ok := parseMessage(message, prefix, " to be in the range (", suffix)
+	if !ok {
+		return model.Constraint{}, false
 	}
 
-	return nil
+	bounds := integerRange.FindStringSubmatch(body)
+	if len(bounds) != 3 || !validBounds(bounds[1], bounds[2]) {
+		return model.Constraint{}, false
+	}
+
+	return model.Constraint{
+		Type:   constraintType,
+		Values: bounds[1:],
+	}, true
 }
 
-func integerConstraint(name, body string) *model.Constraint {
-	switch name {
-	case "IntBetween":
-		value, ok := validatorMessageBody(body, "in the range (", ")")
-		if !ok {
-			return nil
-		}
-
-		bounds := integerRange.FindStringSubmatch(value)
-		if len(bounds) == 3 && validBounds(bounds[1], bounds[2]) {
-			return &model.Constraint{
-				Type:   model.ConstraintTypeRange,
-				Values: bounds[1:],
-			}
-		}
-	case "IntAtLeast", "IntAtMost":
-		prefix := "at least ("
-		constraintType := model.ConstraintTypeMin
-		if name == "IntAtMost" {
-			prefix = "at most ("
-			constraintType = model.ConstraintTypeMax
-		}
-
-		value, ok := validatorMessageBody(body, prefix, ")")
-		if !ok || !integerValue.MatchString(value) {
-			return nil
-		}
-		if _, err := strconv.Atoi(value); err != nil {
-			return nil
-		}
-
-		return &model.Constraint{
-			Type:   constraintType,
-			Values: []string{value},
-		}
+func extractIntBound(message string, value any, phrase string, constraintType model.ConstraintType) (model.Constraint, bool) {
+	if _, ok := value.(int); !ok {
+		return model.Constraint{}, false
 	}
 
-	return nil
+	body, ok := parseMessage(message, "expected ", phrase, ")"+gotSuffix(value))
+	if !ok || !integerValue.MatchString(body) {
+		return model.Constraint{}, false
+	}
+
+	if _, err := strconv.Atoi(body); err != nil {
+		return model.Constraint{}, false
+	}
+
+	return model.Constraint{
+		Type:   constraintType,
+		Values: []string{body},
+	}, true
 }

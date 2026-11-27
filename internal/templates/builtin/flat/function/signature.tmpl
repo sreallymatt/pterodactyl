@@ -1,0 +1,5 @@
+## Signature
+
+```text
+{{ .Entity.Name }}({{ render "signature/parameters" . }}){{ with .Return }} {{ lower .Schema.Type }}{{ end }}
+```

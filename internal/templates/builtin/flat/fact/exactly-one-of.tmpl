@@ -1,0 +1,1 @@
+{{ with .Schema.ExactlyOneOf }}Exactly one of {{ codeEach . | oxfordComma "or" }} must be specified.{{ end -}}

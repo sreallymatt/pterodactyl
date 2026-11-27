@@ -3,39 +3,32 @@ package sdkv2
 import (
 	"strconv"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/sreallymatt/pterodactyl/internal/model"
 )
 
 type StringInSliceExtractor struct{}
 
-var _ ValidatorExtractor = &StringInSliceExtractor{}
+var _ ValidatorExtractor = StringInSliceExtractor{}
 
-func (StringInSliceExtractor) Extract(fn schema.SchemaValidateFunc) []model.Constraint {
-	for _, value := range []string{probeKey + "_value", "", "\x00"} {
-		message := probe(fn, value)
-		prefix := "expected " + probeKey + " to be one of ["
-		suffix := "], got " + value
-
-		body, ok := validatorMessageBody(message, prefix, suffix)
-		if !ok {
-			continue
-		}
-
-		values, ok := quotedStrings(body)
-		if ok && len(values) > 0 {
-			return []model.Constraint{{
-				Type:   model.ConstraintTypeElements,
-				Values: values,
-			}}
-		}
+func (StringInSliceExtractor) Extract(message string, value any) (model.Constraint, bool) {
+	if _, ok := value.(string); !ok {
+		return model.Constraint{}, false
 	}
 
-	return nil
-}
+	body, ok := parseMessage(message, "expected ", " to be one of [", "]"+gotSuffix(value))
+	if !ok {
+		return model.Constraint{}, false
+	}
 
-func (s StringInSliceExtractor) Matches(name string, typ schema.ValueType) bool {
-	return matchesValidator(name, s.ValidateFuncName(), typ, schema.TypeString)
+	values, ok := quotedStrings(body)
+	if !ok || len(values) == 0 {
+		return model.Constraint{}, false
+	}
+
+	return model.Constraint{
+		Type:   model.ConstraintTypeElements,
+		Values: values,
+	}, true
 }
 
 func (StringInSliceExtractor) ValidateFuncName() string {

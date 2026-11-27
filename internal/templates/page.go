@@ -26,7 +26,7 @@ func NewPage(provider, registryFormat string, entity *model.Entity) *Page {
 		RegistryFormat: registryFormat,
 		Entity:         entity,
 		TitleKind:      entity.Kind.Title(),
-		Description:    entity.Description,
+		Description:    fullStop(entity.Description),
 	}
 
 	if p.Description == "" {
@@ -65,7 +65,21 @@ func (p *Page) entries(attributes *model.Attributes, parent *Entry) Entries {
 		entries = append(entries, entry)
 	}
 
+	if parent == nil && p.Entity.Kind == model.EntityKindFunction {
+		return entries
+	}
+
 	return entries.SortByName()
+}
+
+func (p *Page) Return() *Entry {
+	for _, entry := range p.Entries {
+		if entry.Schema.Return {
+			return entry
+		}
+	}
+
+	return nil
 }
 
 func (p *Page) EntriesWithoutTimeout() Entries {

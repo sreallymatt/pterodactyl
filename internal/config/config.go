@@ -12,7 +12,7 @@ const (
 	// TODO: review visibility for each of these
 	FormatTFPluginDocs         = "tfplugindocs"
 	FormatTFPluginDocsEnhanced = "tfplugindocs-enhanced"
-	FormatReference            = "reference" // TODO: rename, `flat`?
+	FormatFlat                 = "flat"
 
 	ProviderTypeFramework = "framework"
 	ProviderTypeSDKv2     = "sdkv2"

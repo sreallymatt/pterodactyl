@@ -35,17 +35,18 @@ func (f *Framework) Extract() (*model.Provider, error) {
 
 	result := model.NewProvider(f.ProviderName)
 
-	schema, err := f.schema(f.Provider)
+	schema, err := f.schema(model.EntityKindProvider, f.Provider)
 	if err != nil {
 		return nil, fmt.Errorf("provider schema: %w", err)
 	}
 
-	// TODO: type switch instead of conditionals?
-	result.Configuration = f.attributes(schema, nil)
-	for _, factory := range f.Provider.Resources(f.ctx) {
-		entity := factory()
+	// TODO: skip extraction of items not managed by the tool
 
-		entityName, err := f.name(entity, f.ProviderName)
+	result.Configuration = f.attributes(schema, nil)
+	for _, function := range f.Provider.Resources(f.ctx) {
+		entity := function()
+
+		entityName, err := f.name(model.EntityKindResource, entity, f.ProviderName)
 		if err != nil {
 			return nil, err
 		}
@@ -55,9 +56,9 @@ func (f *Framework) Extract() (*model.Provider, error) {
 		}
 	}
 
-	for _, factory := range f.Provider.DataSources(f.ctx) {
-		entity := factory()
-		entityName, err := f.name(entity, f.ProviderName)
+	for _, function := range f.Provider.DataSources(f.ctx) {
+		entity := function()
+		entityName, err := f.name(model.EntityKindDataSource, entity, f.ProviderName)
 		if err != nil {
 			return nil, err
 		}
@@ -67,10 +68,11 @@ func (f *Framework) Extract() (*model.Provider, error) {
 		}
 	}
 
+	// TODO: type switch instead of conditionals?
 	if p, ok := f.Provider.(provider.ProviderWithEphemeralResources); ok {
-		for _, factory := range p.EphemeralResources(f.ctx) {
-			entity := factory()
-			entityName, err := f.name(entity, f.ProviderName)
+		for _, function := range p.EphemeralResources(f.ctx) {
+			entity := function()
+			entityName, err := f.name(model.EntityKindEphemeralResource, entity, f.ProviderName)
 			if err != nil {
 				return nil, err
 			}
@@ -82,9 +84,9 @@ func (f *Framework) Extract() (*model.Provider, error) {
 	}
 
 	if p, ok := f.Provider.(provider.ProviderWithListResources); ok {
-		for _, factory := range p.ListResources(f.ctx) {
-			entity := factory()
-			entityName, err := f.name(entity, f.ProviderName)
+		for _, function := range p.ListResources(f.ctx) {
+			entity := function()
+			entityName, err := f.name(model.EntityKindListResource, entity, f.ProviderName)
 			if err != nil {
 				return nil, err
 			}
@@ -96,9 +98,9 @@ func (f *Framework) Extract() (*model.Provider, error) {
 	}
 
 	if p, ok := f.Provider.(provider.ProviderWithActions); ok {
-		for _, factory := range p.Actions(f.ctx) {
-			entity := factory()
-			entityName, err := f.name(entity, f.ProviderName)
+		for _, function := range p.Actions(f.ctx) {
+			entity := function()
+			entityName, err := f.name(model.EntityKindAction, entity, f.ProviderName)
 			if err != nil {
 				return nil, err
 			}
@@ -109,14 +111,35 @@ func (f *Framework) Extract() (*model.Provider, error) {
 		}
 	}
 
+	if p, ok := f.Provider.(provider.ProviderWithFunctions); ok {
+		for _, function := range p.Functions(f.ctx) {
+			entity := function()
+			entityName, err := f.name(model.EntityKindFunction, entity, f.ProviderName)
+			if err != nil {
+				return nil, err
+			}
+			result.Functions[entityName], err = f.entity(model.EntityKindFunction, entityName, entity)
+			if err != nil {
+				return nil, fmt.Errorf("function %q: %w", entityName, err)
+			}
+		}
+	}
+
+	// TODO: state stores
+
 	return result, nil
 }
 
 func (f *Framework) entity(kind model.EntityKind, name string, entity any) (*model.Entity, error) {
-	schema, err := f.schema(entity)
+	if kind == model.EntityKindFunction {
+		return f.function(name, entity)
+	}
+
+	schema, err := f.schema(kind, entity)
 	if err != nil {
 		return nil, err
 	}
+
 	result := &model.Entity{
 		Kind:        kind,
 		Name:        name,
@@ -130,7 +153,6 @@ func (f *Framework) entity(kind model.EntityKind, name string, entity any) (*mod
 		}
 	}
 
-	// TODO: does this want to be run for specific Kinds only?
 	f.timeouts(schema, result)
 
 	return result, nil

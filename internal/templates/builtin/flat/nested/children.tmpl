@@ -1,0 +1,5 @@
+{{ lines
+    (renderEntries "entry" (required .Children))
+    (renderEntries "entry" (optional .Children))
+    (renderEntries "entry" (readOnly .Children))
+-}}

@@ -1,3 +1,4 @@
-{{ range possibleValues .Schema.PossibleValues }}
-- {{ . }}
+{{ $constraints := .Constraints }}{{ if gt (len $constraints) 1 }}All of the following restrictions apply:
+{{ end }}{{ range $constraints }}
+- {{ trimSpace (render "fact/possible-values/constraint" .) }}
 {{ end -}}

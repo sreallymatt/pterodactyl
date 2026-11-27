@@ -1,0 +1,7 @@
+{{ with trimSpace (render "fact/possible-values" .) }} {{ . }}{{ end }}
+{{- with trimSpace (render "fact/default" .) }} {{ . }}{{ end }}
+{{- with trimSpace (render "fact/conflicts-with" .) }} {{ . }}{{ end }}
+{{- with trimSpace (render "fact/at-least-one-of" .) }} {{ . }}{{ end }}
+{{- with trimSpace (render "fact/exactly-one-of" .) }} {{ . }}{{ end }}
+{{- with trimSpace (render "fact/required-with" .) }} {{ . }}{{ end }}
+{{- with trimSpace (render "fact/replacement" .) }} {{ . }}{{ end }}

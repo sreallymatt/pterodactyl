@@ -2,14 +2,24 @@ package framework
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
+
+	"github.com/sreallymatt/pterodactyl/internal/model"
 )
 
-func (f *Framework) schema(entity any) (reflect.Value, error) {
+func (f *Framework) schema(kind model.EntityKind, entity any) (reflect.Value, error) {
 	v := reflect.ValueOf(entity)
-	method := v.MethodByName("Schema")
-	if !method.IsValid() {
+
+	method, fieldName := reflect.Value{}, "Schema"
+	switch kind {
+	case model.EntityKindListResource:
 		method = v.MethodByName("ListResourceConfigSchema")
+	case model.EntityKindFunction:
+		method = v.MethodByName("Definition")
+		fieldName = "Definition"
+	default:
+		method = v.MethodByName("Schema")
 	}
 
 	if !method.IsValid() || method.Type().NumIn() != 3 {
@@ -23,9 +33,9 @@ func (f *Framework) schema(entity any) (reflect.Value, error) {
 		schemaResponse,
 	})
 
-	schema := schemaResponse.Elem().FieldByName("Schema")
+	schema := schemaResponse.Elem().FieldByName(fieldName)
 	if !schema.IsValid() {
-		return reflect.Value{}, errors.New("schema response has no `schema` field")
+		return reflect.Value{}, fmt.Errorf("schema response has no `%s` field", fieldName)
 	}
 
 	return schema, nil
@@ -42,7 +52,7 @@ func (f *Framework) schemaDescription(schema reflect.Value) string {
 	return ""
 }
 
-func (f *Framework) name(entity any, providerTypeName string) (string, error) {
+func (f *Framework) name(kind model.EntityKind, entity any, providerTypeName string) (string, error) {
 	v := reflect.ValueOf(entity)
 	method := v.MethodByName("Metadata")
 	if !method.IsValid() || method.Type().NumIn() != 3 {
@@ -58,6 +68,10 @@ func (f *Framework) name(entity any, providerTypeName string) (string, error) {
 	method.Call([]reflect.Value{reflect.ValueOf(f.ctx), request, response})
 
 	name := response.Elem().FieldByName("TypeName")
+	if kind == model.EntityKindFunction {
+		name = response.Elem().FieldByName("Name")
+	}
+
 	if !name.IsValid() || name.String() == "" {
 		return "", errors.New("framework entity returned an empty type name")
 	}

@@ -58,7 +58,12 @@ func (s *SDKv2) entity(kind model.EntityKind, name string, resource *schema.Reso
 		Kind:        kind,
 		Name:        name,
 		Description: resource.Description,
-		Attributes:  s.attributes(resource.Schema, nil),
+		Attributes:  s.attributes(resourceSchema(resource), nil),
+	}
+
+	// SDKv2 adds an implicit `id` to resources and data sources that do not define one, ensure presence
+	if kind == model.EntityKindResource || kind == model.EntityKindDataSource {
+		s.ensureID(entity.Attributes, kind)
 	}
 
 	if t := resource.Timeouts; t != nil {
@@ -84,32 +89,41 @@ func (s *SDKv2) entity(kind model.EntityKind, name string, resource *schema.Reso
 
 func (s *SDKv2) attributes(fields map[string]*schema.Schema, parent []string) *model.Attributes {
 	attributes := model.NewAttributes(len(fields))
-	hasIDField := false
 	for name, field := range fields {
-		if name == "id" { // TODO: const
-			hasIDField = true
-		}
-
 		if a := s.attribute(name, field, parent); a != nil {
 			attributes.Items = append(attributes.Items, a)
 		}
 	}
 
-	// SDKv2 providers may not define a top-level `id` in schema, but it is an expected attribute, ensure presence
-	if !hasIDField && parent == nil {
-		// TODO: "NewIDAttribute" func?
-		attributes.Items = append(attributes.Items, &model.Attribute{
-			Kind:        model.NodeKindAttribute,
-			Name:        "id", // TODO :const
-			Path:        []string{"id"},
-			Type:        model.TypeName(s.typ(schema.TypeString)),
-			Description: "The ID of the " + utils.ToTitle(string(model.EntityKindResource)),
-			Computed:    true,
-		})
-	}
-
 	attributes.Sort()
 	return attributes
+}
+
+func (s *SDKv2) ensureID(attributes *model.Attributes, kind model.EntityKind) {
+	for _, attribute := range attributes.Items {
+		if attribute.Name == "id" { // TODO: const
+			return
+		}
+	}
+
+	attributes.Items = append(attributes.Items, &model.Attribute{
+		Kind:        model.NodeKindAttribute,
+		Name:        "id", // TODO :const
+		Path:        []string{"id"},
+		Type:        model.TypeName(s.typ(schema.TypeString)),
+		Description: "The ID of the " + kind.Title(),
+		Computed:    true,
+	})
+
+	attributes.Sort()
+}
+
+func resourceSchema(resource *schema.Resource) map[string]*schema.Schema {
+	if resource.SchemaFunc != nil {
+		return resource.SchemaFunc()
+	}
+
+	return resource.Schema
 }
 
 func (s *SDKv2) attribute(name string, field *schema.Schema, parent []string) *model.Attribute {
@@ -128,6 +142,7 @@ func (s *SDKv2) attribute(name string, field *schema.Schema, parent []string) *m
 		Optional:      field.Optional,
 		Computed:      field.Computed,
 		Sensitive:     field.Sensitive,
+		WriteOnly:     field.WriteOnly,
 		Deprecated:    field.Deprecated,
 		ConflictsWith: append([]string{}, field.ConflictsWith...),
 		ExactlyOneOf:  append([]string{}, field.ExactlyOneOf...),
@@ -148,7 +163,7 @@ func (s *SDKv2) attribute(name string, field *schema.Schema, parent []string) *m
 	//}
 
 	if s.ExtractValidators {
-		attr.PossibleValues = extractValidator(field.ValidateFunc, field.Type)
+		attr.PossibleValues = extractConstraints(field.ValidateFunc, field.ValidateDiagFunc, field.Type)
 	}
 
 	switch elem := field.Elem.(type) {
@@ -163,7 +178,7 @@ func (s *SDKv2) attribute(name string, field *schema.Schema, parent []string) *m
 			attr.Kind = model.NodeKindBlock
 		}
 
-		attr.Nested = s.attributes(elem.Schema, attr.Path)
+		attr.Nested = s.attributes(resourceSchema(elem), attr.Path)
 		attr.NestingMode = s.nesting(field.Type)
 
 		switch attr.Kind {
@@ -176,12 +191,14 @@ func (s *SDKv2) attribute(name string, field *schema.Schema, parent []string) *m
 		// Arguably this should use some kind of pluralize func but appending "s" works for now, revisit if anything changes
 		attr.Type = utils.ToTitle(s.nesting(field.Type)) + " of " + s.typ(elem.Type) + "s"
 		if s.ExtractValidators {
-			constraints := extractValidator(elem.ValidateFunc, elem.Type)
+			constraints := extractConstraints(elem.ValidateFunc, elem.ValidateDiagFunc, elem.Type)
 			for i := range constraints {
 				constraints[i].Element = true
 			}
 			attr.PossibleValues = append(attr.PossibleValues, constraints...)
 		}
+	case schema.ValueType:
+		attr.Type = utils.ToTitle(s.nesting(field.Type)) + " of " + s.typ(elem) + "s"
 	}
 	attr.Type = model.TypeName(attr.Type)
 
