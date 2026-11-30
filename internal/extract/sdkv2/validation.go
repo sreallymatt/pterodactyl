@@ -38,7 +38,7 @@ type probeResult struct {
 	errors      int
 }
 
-func extractConstraints(fn schema.SchemaValidateFunc, diagFn schema.SchemaValidateDiagFunc, typ schema.ValueType) (result []model.Constraint) {
+func extractConstraints(fn schema.SchemaValidateFunc, diagFn schema.SchemaValidateDiagFunc, typ schema.ValueType) (result []model.Constraint) { //nolint:staticcheck // most providers still use this deprecated func, so need to extract constraints from it
 	defer func() {
 		if recover() != nil {
 			result = nil

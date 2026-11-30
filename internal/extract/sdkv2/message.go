@@ -7,8 +7,8 @@ import (
 )
 
 var (
-	integerRange = regexp.MustCompile(`^(-?[0-9]+) - (-?[0-9]+)$`)
-	integerValue = regexp.MustCompile(`^-?[0-9]+$`)
+	integerRange = regexp.MustCompile(`^(-?\d+) - (-?\d+)$`)
+	integerValue = regexp.MustCompile(`^-?\d+$`)
 )
 
 func parseMessage(message, prefix, phrase, suffix string) (string, bool) {

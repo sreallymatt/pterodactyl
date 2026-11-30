@@ -11,7 +11,7 @@ import (
 func (f *Framework) schema(kind model.EntityKind, entity any) (reflect.Value, error) {
 	v := reflect.ValueOf(entity)
 
-	method, fieldName := reflect.Value{}, "Schema"
+	method, fieldName := v.MethodByName("Schema"), "Schema"
 	switch kind {
 	case model.EntityKindListResource:
 		method = v.MethodByName("ListResourceConfigSchema")
@@ -19,7 +19,6 @@ func (f *Framework) schema(kind model.EntityKind, entity any) (reflect.Value, er
 		method = v.MethodByName("Definition")
 		fieldName = "Definition"
 	default:
-		method = v.MethodByName("Schema")
 	}
 
 	if !method.IsValid() || method.Type().NumIn() != 3 {

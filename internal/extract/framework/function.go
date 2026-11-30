@@ -66,7 +66,7 @@ func (f *Framework) functionReturn(definition reflect.Value) *model.Attribute {
 	}
 
 	if typ := f.call(value, "GetType"); typ.IsValid() && typ.CanInterface() {
-		if frameworkType, ok := typ.Interface().(frameworkattr.Type); ok {
+		if frameworkType, ok := reflect.TypeAssert[frameworkattr.Type](typ); ok {
 			attr.Nested = f.typeAttributes(frameworkType, attr.Path, attr)
 		}
 	}

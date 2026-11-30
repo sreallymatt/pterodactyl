@@ -100,7 +100,7 @@ func (f *Framework) attribute(name string, value reflect.Value, parent []string)
 			typ = f.call(value, "Type")
 		}
 		if typ.IsValid() && typ.CanInterface() {
-			if frameworkType, ok := typ.Interface().(frameworkattr.Type); ok {
+			if frameworkType, ok := reflect.TypeAssert[frameworkattr.Type](typ); ok {
 				attr.Nested = f.typeAttributes(frameworkType, attr.Path, attr)
 			}
 		}

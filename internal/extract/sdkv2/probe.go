@@ -43,7 +43,7 @@ func probeValues(typ schema.ValueType) []any {
 	}
 }
 
-func newProber(fn schema.SchemaValidateFunc, diagFn schema.SchemaValidateDiagFunc) prober {
+func newProber(fn schema.SchemaValidateFunc, diagFn schema.SchemaValidateDiagFunc) prober { //nolint:staticcheck // most providers still use this deprecated func, so need to extract constraints from it
 	switch {
 	case fn != nil:
 		return validateFuncProber(fn)
@@ -54,7 +54,7 @@ func newProber(fn schema.SchemaValidateFunc, diagFn schema.SchemaValidateDiagFun
 	}
 }
 
-func validateFuncProber(fn schema.SchemaValidateFunc) prober {
+func validateFuncProber(fn schema.SchemaValidateFunc) prober { //nolint:staticcheck // most providers still use this deprecated func, so need to extract constraints from it
 	return func(value any) [][]string {
 		_, errs := fn(value, probeKey)
 

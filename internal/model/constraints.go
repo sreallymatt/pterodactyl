@@ -1,9 +1,9 @@
 package model
 
-// SDKv2 constraints parsed from the error messages ValidateFuncs and ValidateDiagFuncs
+// Constraint - SDKv2 constraints parsed from the error messages ValidateFuncs and ValidateDiagFuncs
 type Constraint struct {
-	Type    ConstraintType
 	Values  []string
+	Type    ConstraintType
 	Element bool
 }
 

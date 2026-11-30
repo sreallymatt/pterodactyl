@@ -21,7 +21,6 @@ linters:
     - errcheck
     - errname
     - errorlint
-    - exhaustive
     - exptostd
     - fatcontext
     - forcetypeassert

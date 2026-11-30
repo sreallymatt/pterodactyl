@@ -58,6 +58,7 @@ func Run(ctx context.Context, mode string, streams Streams) error {
 		return fmt.Errorf("building ephemeral provider runner: %w\n%s", err, strings.TrimSpace(output.String()))
 	}
 
+	//nolint:gosec // G204: executable and arguments are fixed internally.
 	command := exec.CommandContext(ctx, r.BinaryPath())
 	command.Env = append(os.Environ(), modeEnvironmentVariable+"="+mode)
 	command.Stdin = streams.Stdin

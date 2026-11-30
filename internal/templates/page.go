@@ -15,10 +15,10 @@ type Page struct {
 	RegistryFormat string
 	TitleKind      string
 	Description    string
+	Colocated      string
 	Entries        Entries
 	Examples       []Example
 	ImportExamples []Example
-	Colocated      string
 }
 
 func NewPage(provider, registryFormat string, entity *model.Entity) *Page {
