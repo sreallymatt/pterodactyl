@@ -18,6 +18,7 @@ type Page struct {
 	Entries        Entries
 	Examples       []Example
 	ImportExamples []Example
+	Colocated      string
 }
 
 func NewPage(provider, registryFormat string, entity *model.Entity) *Page {

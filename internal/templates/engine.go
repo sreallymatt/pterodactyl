@@ -1,12 +1,15 @@
 package templates
 
 import (
+	"cmp"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"text/template"
 
@@ -14,10 +17,12 @@ import (
 )
 
 const (
-	TemplatePage = "page"
+	DefaultTemplatesDirectory = ".pterodactyl/templates"
+	TemplatePage              = "page"
 
 	builtinDirectory = "builtin"
 	builtinPrefix    = "builtin/"
+	colocatedPrefix  = "colocated/"
 	templateName     = "root"
 	templateSuffix   = ".tmpl"
 )
@@ -111,8 +116,10 @@ func (e *Engine) layer(files fs.FS, root string, fromProvider bool) (map[string]
 		}
 
 		name := strings.TrimSuffix(filename, templateSuffix)
-		if fromProvider && strings.HasPrefix(name, builtinPrefix) {
-			return fmt.Errorf("%s: template namespace `%s` is reserved", filename, builtinPrefix)
+		for _, prefix := range []string{builtinPrefix, colocatedPrefix} {
+			if fromProvider && strings.HasPrefix(name, prefix) {
+				return fmt.Errorf("%s: template namespace `%s` is reserved", filename, prefix)
+			}
 		}
 
 		contents, err := fs.ReadFile(files, filename)
@@ -155,7 +162,33 @@ func (e *Engine) Render(name string, context any) (string, error) {
 		templates: templates,
 	}
 
+	if page, ok := context.(*Page); ok && page.Colocated != "" {
+		if err := x.loadColocated(page.Colocated); err != nil {
+			return "", err
+		}
+	}
+
 	templates.Funcs(x.funcs())
 
 	return x.render(name, context)
+}
+
+func (e *Engine) colocated(directory string) (map[string]*template.Template, error) {
+	root := filepath.Join(directory, cmp.Or(e.options.TemplatesDirectory, DefaultTemplatesDirectory))
+
+	info, err := os.Stat(root)
+	if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.IsDir()) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("stat: colocated templates directory `%s`: %w", root, err)
+	}
+
+	layer, err := e.layer(os.DirFS(root), ".", true)
+	if err != nil {
+		return nil, fmt.Errorf("layering colocated templates `%s`: %w", root, err)
+	}
+
+	return layer, nil
 }

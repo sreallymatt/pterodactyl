@@ -1,12 +1,14 @@
 package render
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/sreallymatt/pterodactyl/internal/colocate"
 	"github.com/sreallymatt/pterodactyl/internal/config"
 	"github.com/sreallymatt/pterodactyl/internal/fileutils"
 	"github.com/sreallymatt/pterodactyl/internal/model"
@@ -25,6 +27,7 @@ type generator struct {
 	config    *config.Config
 	provider  *model.Provider
 	templates *templates.Engine
+	colocated *colocate.Resolver
 }
 
 func generate(cfg *config.Config, p *model.Provider) error {
@@ -37,6 +40,13 @@ func generate(cfg *config.Config, p *model.Provider) error {
 		config:    cfg,
 		provider:  p,
 		templates: engine,
+	}
+
+	if len(cfg.Templates.ColocationPaths) != 0 {
+		g.colocated = colocate.New(p.Name, cfg.Templates.ColocationPaths, []string{
+			cmp.Or(cfg.Templates.TemplatesDirectory, templates.DefaultTemplatesDirectory),
+			cmp.Or(cfg.Templates.ExamplesDirectory, templates.DefaultExamplesDirectory),
+		})
 	}
 
 	return g.generate()
@@ -74,6 +84,15 @@ func (g *generator) generate() error {
 // TODO: does more than write, nmot sure what a more accurate name would be, revisit
 func (g *generator) write(entity *model.Entity) error {
 	view := templates.NewPage(g.provider.Name, g.config.RegistryFormat, entity)
+
+	if g.colocated != nil {
+		directory, err := g.colocated.Resolve(entity)
+		if err != nil {
+			return fmt.Errorf("resolving co-located directory: %w", err)
+		}
+		view.Colocated = directory
+	}
+
 	if err := view.LoadExamples(g.config.Templates.ExamplesDirectory); err != nil {
 		return fmt.Errorf("loading examples: %w", err)
 	}

@@ -3,20 +3,46 @@ package config
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/sreallymatt/pterodactyl/internal/colocate"
 )
 
 func (t TemplatesConfig) Validate() error {
-	if t.Format == "" || slices.Contains(t.Formats(), t.Format) {
-		return nil
+	if t.Format != "" && !slices.Contains(t.Formats(), t.Format) {
+		return fmt.Errorf("unknown template `format` %q (expected one of %s)", t.Format, strings.Join(t.Formats(), ", "))
 	}
 
-	return fmt.Errorf("unknown template `format` %q (expected one of %s)", t.Format, strings.Join(t.Formats(), ", "))
+	return t.validateColocation()
 }
 
 func (t TemplatesConfig) Formats() []string {
 	return []string{FormatTFPluginDocs, FormatTFPluginDocsEnhanced, FormatFlat}
+}
+
+func (t TemplatesConfig) validateColocation() error {
+	if len(t.ColocationPaths) == 0 {
+		return nil
+	}
+
+	for _, pattern := range t.ColocationPaths {
+		if err := colocate.ValidatePattern(pattern); err != nil {
+			return fmt.Errorf("validating `colocation_paths`: %w", err)
+		}
+	}
+
+	for name, directory := range map[string]string{
+		"templates_directory": t.TemplatesDirectory,
+		"examples_directory":  t.ExamplesDirectory,
+	} {
+		if filepath.IsAbs(directory) || slices.Contains(strings.Split(filepath.ToSlash(directory), "/"), "..") {
+			return fmt.Errorf("`%s` must be relative and within the provider repositroy when `colocation_paths` is used", name)
+		}
+	}
+
+	return nil
 }
 
 func (c *Config) Validate() error {

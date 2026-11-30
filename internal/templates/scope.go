@@ -9,11 +9,12 @@ import (
 
 const (
 	fieldDirectory = "field"
-	entryPrefix    = "entry/"
+	entryComponent = "entry"
+	entryPrefix    = entryComponent + "/"
 )
 
 // handles overrides for templates: entity-specific field -> entity-specific component -> kind-specific field -> kind-specific component -> global field -> global component -> (repeat flow for builtins)
-// field: a property within a resource/datasource/etc. (entity). This only applies when rendering `entry/...` with entry context.
+// field: a property within a resource/datasource/etc. (entity). This only applies when rendering `entry` or `entry/...` with entry context.
 // component: a template (e.g. `page.tmpl`, `entry/description.tmpl`
 //
 // entity-specific: an override for a specific entity (e.g. `resource/resource_group/page.tmpl`, note that the provider prefix is stripped, this would represent `azurerm_resource_group`)
@@ -44,6 +45,12 @@ func (s scope) with(context any) scope {
 			entity:   view.Page.Entity,
 			provider: view.Page.Provider,
 		}
+	case *Constraint:
+		return scope{
+			entity:   view.Entry.Entity,
+			entry:    view.Entry,
+			provider: view.Entry.Provider,
+		}
 	case Entries:
 		s.entry = nil
 		if len(view) > 0 {
@@ -65,7 +72,7 @@ func (s scope) prefixes() []string {
 
 func (s scope) shortName() string {
 	name := s.entity.Name
-	if s.provider != "" && s.entity.Kind != model.EntityKindProvider && s.entity.Kind != model.EntityKindFunction {
+	if s.provider != "" {
 		name = strings.TrimPrefix(name, s.provider+"_")
 	}
 
@@ -73,11 +80,27 @@ func (s scope) shortName() string {
 }
 
 func (s scope) candidates(name string) []string {
+	return s.candidatesFor(s.prefixes(), name)
+}
+
+func (s scope) colocatedCandidates(name string) []string {
+	if s.entity == nil {
+		return nil
+	}
+
+	return s.candidatesFor([]string{path.Join(colocatedPrefix, string(s.entity.Kind)), colocatedPrefix}, name)
+}
+
+func (s scope) candidatesFor(prefixes []string, name string) []string {
 	var candidates []string
-	for _, prefix := range s.prefixes() {
-		if s.entry != nil && strings.HasPrefix(name, entryPrefix) {
+	for _, prefix := range prefixes {
+		if s.entry != nil && (name == entryComponent || strings.HasPrefix(name, entryPrefix)) {
 			field := path.Join(s.entry.Path...)
-			part := strings.TrimPrefix(name, entryPrefix)
+
+			part := entryComponent
+			if name != entryComponent {
+				part = strings.TrimPrefix(name, entryPrefix)
+			}
 
 			candidates = append(candidates, path.Join(prefix, fieldDirectory, field, part))
 		}

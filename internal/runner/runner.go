@@ -22,7 +22,7 @@ const (
 	goosWindowsExtension = ".exe"
 )
 
-//go:embed main.go.tmpl
+//go:embed templates/main.go.tmpl
 var mainTemplate string
 
 type Runner struct {

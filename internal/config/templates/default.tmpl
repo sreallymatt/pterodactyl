@@ -43,8 +43,16 @@ development {
 {{ end }}templates {
   # Use "tfplugindocs-enhanced" to add extracted constraints, or "flat" for separate Arguments/Attributes Reference sections.
   format = "tfplugindocs"
+
   # Opt in to Number and singular collection element names, such as Map of String, matching tfplugindocs.
   # tfplugindocs_types = true
+
   # templates_directory = ".pterodactyl/templates"
   examples_directory = ".pterodactyl/examples"
+
+  # Opt-in to resolving templates and examples that live alongside the code defining an entity.
+  # Supports two placeholder values, `name` and `short_name` which map to the entity's name, and entity's name without the provider name prefix respectively.
+  # colocation_paths = [
+  #   "internal/services/*/resources/{short_name}",
+  # ]
 }

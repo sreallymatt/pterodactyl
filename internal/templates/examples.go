@@ -13,9 +13,10 @@ import (
 const DefaultExamplesDirectory = ".pterodactyl/examples"
 
 type Example struct {
-	Path     string
-	Language string
-	Content  string
+	Path         string
+	Language     string
+	Introduction string
+	Content      string
 }
 
 func (e Example) Markdown() string {
@@ -32,6 +33,23 @@ func (p *Page) LoadExamples(directory string) error {
 		directory = DefaultExamplesDirectory
 	}
 
+	if p.Colocated != "" {
+		found, err := p.loadExamples(filepath.Join(p.Colocated, directory))
+		if err != nil || found {
+			return err
+		}
+	}
+
+	if p.Entity.Kind != model.EntityKindProvider {
+		directory = filepath.Join(directory, strings.TrimPrefix(p.Entity.Name, p.Provider+"_"))
+	}
+
+	_, err := p.loadExamples(directory)
+
+	return err
+}
+
+func (p *Page) loadExamples(directory string) (bool, error) {
 	prefix := string(p.Entity.Kind)
 
 	suffix := ".tf"
@@ -39,19 +57,15 @@ func (p *Page) LoadExamples(directory string) error {
 		suffix = ".tfquery.hcl"
 	}
 
-	if p.Entity.Kind != model.EntityKindProvider {
-		directory = filepath.Join(directory, strings.TrimPrefix(p.Entity.Name, p.Provider+"_"))
-	}
-
 	files, err := os.ReadDir(directory)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-
 	if err != nil {
-		return fmt.Errorf("reading examples directory %q: %w", directory, err)
+		if errors.Is(err, os.ErrNotExist) {
+			return false, nil
+		}
+		return false, fmt.Errorf("reading examples directory `%s`: %w", directory, err)
 	}
 
+	found := false
 	for _, file := range files {
 		if file.IsDir() {
 			continue
@@ -84,18 +98,32 @@ func (p *Page) LoadExamples(directory string) error {
 		path := filepath.Join(directory, name)
 		contents, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
-			return fmt.Errorf("reading example %q: %w", path, err)
+			return false, fmt.Errorf("reading example `%s`: %w", path, err)
 		}
 
+		// Parse introductions from example files, expects `#>` to be the first characters in a file.
+		// Each subsequent line starting with `#>` is considered part of the intro.
+		var introduction strings.Builder
 		content := strings.TrimSpace(string(contents))
+		for {
+			line, ok := strings.CutPrefix(content, "#>")
+			if !ok {
+				break
+			}
+
+			line, content, _ = strings.Cut(line, "\n")
+			introduction.WriteString(strings.TrimSpace(line) + "\n")
+		}
+
 		if content == "" {
-			return fmt.Errorf("no file content in %q", path)
+			return false, fmt.Errorf("no file content in `%s`", path)
 		}
 
 		example := Example{
-			Path:     path,
-			Language: language,
-			Content:  content,
+			Path:         path,
+			Language:     language,
+			Introduction: introduction.String(),
+			Content:      content,
 		}
 
 		if invocation {
@@ -103,7 +131,9 @@ func (p *Page) LoadExamples(directory string) error {
 		} else {
 			*target = append(*target, example)
 		}
+
+		found = true
 	}
 
-	return nil
+	return found, nil
 }

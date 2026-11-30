@@ -73,10 +73,11 @@ type ExtractionConfig struct {
 }
 
 type TemplatesConfig struct {
-	Format             string `hcl:"format,optional"`
-	TemplatesDirectory string `hcl:"templates_directory,optional"`
-	ExamplesDirectory  string `hcl:"examples_directory,optional"`
-	TFPluginDocsTypes  bool   `hcl:"tfplugindocs_types,optional"`
+	Format             string   `hcl:"format,optional"`
+	TemplatesDirectory string   `hcl:"templates_directory,optional"`
+	ExamplesDirectory  string   `hcl:"examples_directory,optional"`
+	TFPluginDocsTypes  bool     `hcl:"tfplugindocs_types,optional"`
+	ColocationPaths    []string `hcl:"colocation_paths,optional"`
 }
 
 // TODO: remove

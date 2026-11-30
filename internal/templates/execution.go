@@ -14,41 +14,74 @@ const maxRenderDepth = 25
 type execution struct {
 	engine    *Engine
 	templates *template.Template
+	colocated map[string]struct{}
 	scope     scope
 	format    string
 	depth     int
 }
 
+func (x *execution) loadColocated(directory string) error {
+	layer, err := x.engine.colocated(directory)
+	if err != nil {
+		return err
+	}
+
+	x.colocated = make(map[string]struct{}, len(layer))
+	for name, parsed := range layer {
+		name = colocatedPrefix + name
+		if _, err := x.templates.AddParseTree(name, parsed.Tree); err != nil {
+			return fmt.Errorf("loading colocated template `%s`: %w", name, err)
+		}
+
+		x.colocated[name] = struct{}{}
+	}
+
+	return nil
+}
+
+func (x *execution) provided(candidate string) bool {
+	if _, exists := x.colocated[candidate]; exists {
+		return true
+	}
+
+	_, exists := x.engine.providerTemplates[candidate]
+	return exists
+}
+
 // TODO: consider exposing general use template funcs defined by masterminds/sprig?
 func (x *execution) funcs() template.FuncMap {
 	return template.FuncMap{
-		"anchor":         (*Entry).Anchor,
-		"appendSuffix":   appendSuffix,
-		"code":           code,
-		"computedOnly":   Entries.ComputedOnly,
-		"possibleValues": possibleValues,
-		"constraintText": constraintText,
-		"continuation":   continuation,
-		"indent":         indent,
-		"inputs":         Entries.Inputs,
-		"join":           strings.Join,
-		"lines":          lines,
-		"link":           (*Entry).Link,
-		"nested":         Entries.Nested,
-		"optional":       Entries.Optional,
-		"paragraphs":     paragraphs,
-		"pinFirst":       Entries.PinFirst,
-		"plain":          plain,
-		"quote":          strconv.Quote,
-		"readOnly":       Entries.ReadOnly,
-		"render":         x.render,
-		"renderEntries":  x.renderEntries,
-		"renderOptional": x.renderOptional,
-		"required":       Entries.Required,
-		"singleLine":     singleLine,
-		"sortByName":     Entries.SortByName,
-		"trimSpace":      strings.TrimSpace,
-		"typeName":       x.typeName,
+		"add":                   func(a, b int) int { return a + b }, // TODO: make non-anon func (/set of funcs for arithmetic?)
+		"anchor":                (*Entry).Anchor,
+		"appendSuffix":          appendSuffix,
+		"code":                  code,
+		"codeEach":              codeEach,
+		"computedOnly":          Entries.ComputedOnly,
+		"constraintText":        constraintText,
+		"continuation":          continuation,
+		"indent":                indent,
+		"inputs":                Entries.Inputs,
+		"join":                  strings.Join,
+		"lines":                 lines,
+		"link":                  (*Entry).Link,
+		"lower":                 strings.ToLower,
+		"nested":                Entries.Nested,
+		"optional":              Entries.Optional,
+		"oxfordComma":           oxfordComma,
+		"paragraphs":            paragraphs,
+		"pinFirst":              Entries.PinFirst,
+		"plain":                 plain,
+		"quote":                 strconv.Quote,
+		"readOnly":              Entries.ReadOnly,
+		"render":                x.render,
+		"renderEntries":         x.renderEntries,
+		"renderEntryParagraphs": x.renderEntryParagraphs,
+		"renderOptional":        x.renderOptional,
+		"required":              Entries.Required,
+		"singleLine":            singleLine,
+		"sortByName":            Entries.SortByName,
+		"trimSpace":             strings.TrimSpace,
+		"typeName":              x.typeName,
 	}
 }
 
@@ -63,17 +96,35 @@ func (x *execution) typeName(value string) string {
 }
 
 func (x *execution) renderEntries(name string, entries Entries) (string, error) {
+	parts, err := x.renderEach(name, entries)
+	if err != nil {
+		return "", err
+	}
+
+	return lines(parts...), nil
+}
+
+func (x *execution) renderEntryParagraphs(name string, entries Entries) (string, error) {
+	parts, err := x.renderEach(name, entries)
+	if err != nil {
+		return "", err
+	}
+
+	return paragraphs(parts...), nil
+}
+
+func (x *execution) renderEach(name string, entries Entries) ([]string, error) {
 	parts := make([]string, 0, len(entries))
 	for _, entry := range entries {
 		part, err := x.render(name, entry)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 
 		parts = append(parts, part)
 	}
 
-	return paragraphs(parts...), nil
+	return parts, nil
 }
 
 func (x *execution) render(name string, context any) (string, error) {
@@ -150,9 +201,9 @@ func (x *execution) resolveTemplateName(names ...string) (string, error) {
 		}
 
 		candidates := x.scope.candidates(name)
-		for _, candidate := range candidates {
-			// check provider defined templates
-			if _, exists := x.engine.providerTemplates[candidate]; exists {
+
+		for _, candidate := range append(x.scope.colocatedCandidates(name), candidates...) {
+			if x.provided(candidate) {
 				return candidate, nil
 			}
 		}
