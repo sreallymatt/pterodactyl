@@ -35,7 +35,15 @@ func Run(ctx context.Context, mode string, streams Streams) error {
 		return fmt.Errorf("writing output: %w", err)
 	}
 
-	args := []string{"build", "-o", r.BinaryPath()}
+	// The runner binary is ephemeral and only executed once, so optimisations, inlining, debug
+	// information, and VCS stamping are disbled. This reduces compiler and linker memory usage and build time for large providers (e.g. AzureRM).
+	args := []string{
+		"build",
+		"-buildvcs=false",
+		"-gcflags=all=-N -l",
+		"-ldflags=-s -w",
+		"-o", r.BinaryPath(),
+	}
 
 	// TODO: remove
 	if cfg.Development != nil && cfg.Development.LocalModule != "" {
