@@ -6,7 +6,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/sreallymatt/pterodactyl/internal/model"
-	"github.com/sreallymatt/pterodactyl/internal/utils"
+	"github.com/sreallymatt/pterodactyl/internal/stringutils"
 )
 
 func (f *Framework) typeAttributes(typ attr.Type, parent []string, outer *model.Attribute) *model.Attributes {
@@ -94,9 +94,9 @@ func (f *Framework) typeValue(value reflect.Value) string {
 	case "list", "set", "map":
 		element := value.MethodByName("ElementType")
 		if element.IsValid() && element.Type().NumIn() == 0 && element.Type().NumOut() == 1 {
-			return utils.ToTitle(compact) + " of " + f.typeValue(element.Call(nil)[0]) + "s"
+			return stringutils.ToTitle(compact) + " of " + f.typeValue(element.Call(nil)[0]) + "s"
 		}
-		return utils.ToTitle(compact)
+		return stringutils.ToTitle(compact)
 	}
 
 	// Guess custom types based on substrings.

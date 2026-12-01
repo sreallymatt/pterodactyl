@@ -3,7 +3,7 @@ package model
 import (
 	"strings"
 
-	"github.com/sreallymatt/pterodactyl/internal/utils"
+	"github.com/sreallymatt/pterodactyl/internal/stringutils"
 )
 
 const (
@@ -29,7 +29,7 @@ func TypeName(value string) string {
 			words[i] = "of"
 			continue
 		}
-		words[i] = utils.ToTitle(word)
+		words[i] = stringutils.ToTitle(word)
 	}
 
 	return strings.Join(words, " ")

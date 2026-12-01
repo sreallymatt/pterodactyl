@@ -1,4 +1,4 @@
-package utils
+package stringutils
 
 import (
 	"golang.org/x/text/cases"

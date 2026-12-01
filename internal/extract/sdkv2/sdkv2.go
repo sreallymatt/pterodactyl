@@ -6,7 +6,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/sreallymatt/pterodactyl/internal/config"
 	"github.com/sreallymatt/pterodactyl/internal/model"
-	"github.com/sreallymatt/pterodactyl/internal/utils"
+	"github.com/sreallymatt/pterodactyl/internal/stringutils"
 )
 
 type SDKv2 struct {
@@ -170,7 +170,7 @@ func (s *SDKv2) attribute(name string, field *schema.Schema, parent []string) *m
 	case nil:
 		// SDKv2 assumes string elements for maps without an explicit Elem.
 		if field.Type == schema.TypeMap {
-			attr.Type = utils.ToTitle(s.nesting(field.Type)) + " of " + s.typ(schema.TypeString) + "s"
+			attr.Type = stringutils.ToTitle(s.nesting(field.Type)) + " of " + s.typ(schema.TypeString) + "s"
 		}
 	case *schema.Resource:
 		// SDKv2 auto mode treats nested Resource types as blocks unless they are computed-only
@@ -183,13 +183,13 @@ func (s *SDKv2) attribute(name string, field *schema.Schema, parent []string) *m
 
 		switch attr.Kind {
 		case model.NodeKindAttribute:
-			attr.Type = utils.ToTitle(attr.NestingMode) + " of Objects" // TODO: constant/func?
+			attr.Type = stringutils.ToTitle(attr.NestingMode) + " of Objects" // TODO: constant/func?
 		case model.NodeKindBlock:
 			attr.Type = "Block" // TODO: constant
 		}
 	case *schema.Schema:
 		// Arguably this should use some kind of pluralize func but appending "s" works for now, revisit if anything changes
-		attr.Type = utils.ToTitle(s.nesting(field.Type)) + " of " + s.typ(elem.Type) + "s"
+		attr.Type = stringutils.ToTitle(s.nesting(field.Type)) + " of " + s.typ(elem.Type) + "s"
 		if s.ExtractValidators {
 			constraints := extractConstraints(elem.ValidateFunc, elem.ValidateDiagFunc, elem.Type)
 			for i := range constraints {
@@ -198,7 +198,7 @@ func (s *SDKv2) attribute(name string, field *schema.Schema, parent []string) *m
 			attr.PossibleValues = append(attr.PossibleValues, constraints...)
 		}
 	case schema.ValueType:
-		attr.Type = utils.ToTitle(s.nesting(field.Type)) + " of " + s.typ(elem) + "s"
+		attr.Type = stringutils.ToTitle(s.nesting(field.Type)) + " of " + s.typ(elem) + "s"
 	}
 	attr.Type = model.TypeName(attr.Type)
 
