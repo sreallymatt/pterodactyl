@@ -28,7 +28,7 @@ func Extract(ctx context.Context, cfg *config.Config, providerSDKv2 *schema.Prov
 			return nil, fmt.Errorf(missingProviderError, t)
 		}
 
-		return framework.NewExtractor(ctx, cfg.Provider.Name, providerFramework).Extract()
+		return framework.NewExtractor(ctx, cfg, providerFramework).Extract()
 	case config.ProviderTypeMux:
 		if providerSDKv2 == nil {
 			return nil, fmt.Errorf("`provider.type` was defined as `%s` but the SDKv2 provider was missing", t) // TODO: config err
@@ -43,7 +43,7 @@ func Extract(ctx context.Context, cfg *config.Config, providerSDKv2 *schema.Prov
 			return nil, err
 		}
 
-		fw, err := framework.NewExtractor(ctx, cfg.Provider.Name, providerFramework).Extract()
+		fw, err := framework.NewExtractor(ctx, cfg, providerFramework).Extract()
 		if err != nil {
 			return nil, err
 		}

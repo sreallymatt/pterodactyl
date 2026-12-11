@@ -12,4 +12,7 @@ type Options struct {
 	ConfigPath string
 	Mode       string
 	Cache      bool
+
+	Entities []string
+	Globs    []string
 }

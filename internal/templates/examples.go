@@ -33,8 +33,9 @@ func (p *Page) LoadExamples(directory string) error {
 		directory = DefaultExamplesDirectory
 	}
 
-	if p.Colocated != "" {
-		found, err := p.loadExamples(filepath.Join(p.Colocated, directory))
+	// co-located examples are searched in precdence order entity, then service.
+	for _, colocated := range p.Colocated {
+		found, err := p.loadExamples(filepath.Join(colocated, directory))
 		if err != nil || found {
 			return err
 		}

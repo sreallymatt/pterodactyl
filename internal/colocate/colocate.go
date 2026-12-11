@@ -67,9 +67,10 @@ func ValidatePattern(pattern string) error {
 	return nil
 }
 
-func (r *Resolver) Resolve(entity *model.Entity) (string, error) {
+// precendence: entity, service (e.g. in AzureRM - `internal/services/*/resources/{short_name}`, `*/<templates_directory>/*.tmpl` applies to all entities in the service package)
+func (r *Resolver) Resolve(entity *model.Entity) ([]string, error) {
 	if entity.Kind == model.EntityKindProvider {
-		return "", nil
+		return nil, nil
 	}
 
 	replacer := strings.NewReplacer(
@@ -77,28 +78,54 @@ func (r *Resolver) Resolve(entity *model.Entity) (string, error) {
 		placeholderShortName, r.shortName(entity),
 	)
 
-	var found []string
+	var entities, services []string
 	for _, pattern := range r.patterns {
 		matches, err := filepath.Glob(replacer.Replace(pattern))
 		if err != nil {
-			return "", fmt.Errorf("pattern `%s`: %w", pattern, err)
+			return nil, fmt.Errorf("pattern `%s`: %w", pattern, err)
 		}
 
 		for _, match := range matches {
-			if r.colocated(match) && !slices.Contains(found, match) {
-				found = append(found, match)
+			if r.colocated(match) && !slices.Contains(entities, match) {
+				entities = append(entities, match)
+			}
+
+			service, ok := serviceDirectory(pattern, match)
+			if ok && r.colocated(service) && !slices.Contains(services, service) {
+				services = append(services, service)
 			}
 		}
 	}
 
-	switch len(found) {
-	case 0:
-		return "", nil
-	case 1:
-		return found[0], nil
-	default:
-		return "", fmt.Errorf("`%s.%s` has co-located content (examples/templates) in more than one directory: `%s`", entity.Kind, entity.Name, strings.Join(found, ", "))
+	if len(entities) > 1 {
+		return nil, fmt.Errorf("`%s.%s` has co-located content (examples/templates) in more than one directory: `%s`", entity.Kind, entity.Name, strings.Join(entities, ", "))
 	}
+
+	if len(services) > 1 {
+		return nil, fmt.Errorf("`%s.%s` has service-level content (examples/templates) in more than one directory: `%s`", entity.Kind, entity.Name, strings.Join(services, ", "))
+	}
+
+	return append(entities, services...), nil
+}
+
+// matches the first glob widlcard character in a co-located path, e.g. `internal/services/*/resources/{short_name}`
+func serviceDirectory(pattern, match string) (string, bool) {
+	patternParts := strings.Split(filepath.ToSlash(pattern), "/")
+
+	wildcard := slices.IndexFunc(patternParts, func(part string) bool {
+		return strings.ContainsAny(part, "*?[")
+	})
+
+	if wildcard == -1 {
+		return "", false
+	}
+
+	matchParts := strings.Split(filepath.ToSlash(match), "/")
+	if len(matchParts) <= wildcard+1 {
+		return "", false
+	}
+
+	return filepath.FromSlash(strings.Join(matchParts[:wildcard+1], "/")), true
 }
 
 // tODO: common shortname helper func, scope.go also has this logic

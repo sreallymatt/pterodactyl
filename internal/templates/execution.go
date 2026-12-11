@@ -20,20 +20,22 @@ type execution struct {
 	depth     int
 }
 
-func (x *execution) loadColocated(directory string) error {
-	layer, err := x.engine.colocated(directory)
-	if err != nil {
-		return err
-	}
-
-	x.colocated = make(map[string]struct{}, len(layer))
-	for name, parsed := range layer {
-		name = colocatedPrefix + name
-		if _, err := x.templates.AddParseTree(name, parsed.Tree); err != nil {
-			return fmt.Errorf("loading colocated template `%s`: %w", name, err)
+func (x *execution) loadColocated(directories []string) error {
+	x.colocated = make(map[string]struct{})
+	for i := len(directories) - 1; i >= 0; i-- {
+		layer, err := x.engine.colocated(directories[i])
+		if err != nil {
+			return err
 		}
 
-		x.colocated[name] = struct{}{}
+		for name, parsed := range layer {
+			name = colocatedPrefix + name
+			if _, err := x.templates.AddParseTree(name, parsed.Tree); err != nil {
+				return fmt.Errorf("loading colocated template `%s`: %w", name, err)
+			}
+
+			x.colocated[name] = struct{}{}
+		}
 	}
 
 	return nil

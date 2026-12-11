@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/sreallymatt/pterodactyl/internal/config"
+	"github.com/sreallymatt/pterodactyl/internal/filter"
 )
 
 const modeEnvironmentVariable = "PTERODACTYL_MODE"
@@ -21,7 +22,16 @@ type Streams struct {
 }
 
 // Run builds and executes an ephemeral provider runner for the requested mode.
-func Run(ctx context.Context, mode string, streams Streams) error {
+// optionally filtered by the provided selection, if a selection is nil, all config-enabled entities are generated.
+func Run(ctx context.Context, mode string, selection *filter.Selection, streams Streams) error {
+	if selection == nil {
+		selection = &filter.Selection{}
+	}
+
+	if _, err := selection.Compile(); err != nil {
+		return fmt.Errorf("invalid entity selection: %w", err)
+	}
+
 	cfg, err := config.Load(config.DefaultConfigPath)
 	if err != nil {
 		return fmt.Errorf("loading config: %w", err)
@@ -31,6 +41,8 @@ func Run(ctx context.Context, mode string, streams Streams) error {
 	if err != nil {
 		return fmt.Errorf("instantiating runner: %w", err)
 	}
+	r.Selection = *selection
+
 	if err := r.Write(); err != nil {
 		return fmt.Errorf("writing output: %w", err)
 	}

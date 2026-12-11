@@ -8,6 +8,7 @@ import (
 
 	"github.com/sreallymatt/pterodactyl/internal/config"
 	"github.com/sreallymatt/pterodactyl/internal/extract/provider"
+	"github.com/sreallymatt/pterodactyl/internal/filter"
 	"github.com/sreallymatt/pterodactyl/internal/model"
 )
 
@@ -37,13 +38,18 @@ func Generate(ctx context.Context, options Options) error {
 		return fmt.Errorf("extracting provider data: %w", err)
 	}
 
-	return generateProvider(cfg, p, options.Mode)
+	f, err := filter.Selection{Entities: options.Entities, Globs: options.Globs}.Compile()
+	if err != nil {
+		return fmt.Errorf("compiling entity selection: %w", err)
+	}
+
+	return generateProvider(cfg, p, options.Mode, f)
 }
 
-func generateProvider(cfg *config.Config, p *model.Provider, mode string) error {
+func generateProvider(cfg *config.Config, p *model.Provider, mode string, f *filter.Filter) error {
 	switch mode {
 	case ModeGenerate:
-		return generate(cfg, p)
+		return generate(cfg, p, f)
 	default:
 		return fmt.Errorf("unsupported mode `%s`", mode)
 	}

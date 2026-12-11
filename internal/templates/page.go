@@ -15,7 +15,7 @@ type Page struct {
 	RegistryFormat string
 	TitleKind      string
 	Description    string
-	Colocated      string
+	Colocated      []string
 	Entries        Entries
 	Examples       []Example
 	ImportExamples []Example

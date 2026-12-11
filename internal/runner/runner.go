@@ -9,9 +9,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"text/template"
 
 	"github.com/sreallymatt/pterodactyl/internal/config"
+	"github.com/sreallymatt/pterodactyl/internal/filter"
 )
 
 const (
@@ -28,6 +30,7 @@ var mainTemplate string
 type Runner struct {
 	SDKv2     *Factory
 	Framework *Factory
+	Selection filter.Selection
 }
 
 func New(cfg *config.Config) (*Runner, error) {
@@ -84,7 +87,7 @@ type Factory struct {
 }
 
 func (r *Runner) Template() ([]byte, error) {
-	tmpl, err := template.New("main.go").Parse(mainTemplate)
+	tmpl, err := template.New("main.go").Funcs(template.FuncMap{"quote": strconv.Quote}).Parse(mainTemplate)
 	if err != nil {
 		return nil, fmt.Errorf("parsing runner template: %w", err)
 	}

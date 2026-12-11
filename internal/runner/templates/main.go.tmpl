@@ -47,6 +47,12 @@ func main() {
 {{- if .Framework }}
 		FrameworkProvider: framework,
 {{- end }}
+{{- if .Selection.Entities }}
+		Entities: []string{ {{- range .Selection.Entities }}{{ quote . }}, {{ end -}} },
+{{- end }}
+{{- if .Selection.Globs }}
+		Globs: []string{ {{- range .Selection.Globs }}{{ quote . }}, {{ end -}} },
+{{- end }}
 	}
 
 	if err := render.Generate(ctx, options); err != nil {

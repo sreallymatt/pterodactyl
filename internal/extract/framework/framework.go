@@ -7,19 +7,22 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/sreallymatt/pterodactyl/internal/config"
 	"github.com/sreallymatt/pterodactyl/internal/model"
 )
 
 type Framework struct {
 	Provider     provider.Provider
+	Generates    func(model.EntityKind) bool
 	ctx          context.Context
 	ProviderName string
 }
 
-func NewExtractor(ctx context.Context, name string, p provider.Provider) *Framework {
+func NewExtractor(ctx context.Context, cfg *config.Config, p provider.Provider) *Framework {
 	return &Framework{
-		ProviderName: name,
+		ProviderName: cfg.Provider.Name,
 		Provider:     p,
+		Generates:    cfg.Generates,
 
 		ctx: ctx,
 	}
@@ -35,41 +38,46 @@ func (f *Framework) Extract() (*model.Provider, error) {
 
 	result := model.NewProvider(f.ProviderName)
 
-	schema, err := f.schema(model.EntityKindProvider, f.Provider)
-	if err != nil {
-		return nil, fmt.Errorf("provider schema: %w", err)
+	if f.Generates(model.EntityKindProvider) {
+		schema, err := f.schema(model.EntityKindProvider, f.Provider)
+		if err != nil {
+			return nil, fmt.Errorf("provider schema: %w", err)
+		}
+
+		result.Configuration = f.attributes(schema, nil)
 	}
 
-	// TODO: skip extraction of items not managed by the tool
+	if f.Generates(model.EntityKindResource) {
+		for _, function := range f.Provider.Resources(f.ctx) {
+			entity := function()
 
-	result.Configuration = f.attributes(schema, nil)
-	for _, function := range f.Provider.Resources(f.ctx) {
-		entity := function()
-
-		entityName, err := f.name(model.EntityKindResource, entity, f.ProviderName)
-		if err != nil {
-			return nil, err
-		}
-		result.Resources[entityName], err = f.entity(model.EntityKindResource, entityName, entity)
-		if err != nil {
-			return nil, fmt.Errorf("resource %q: %w", entityName, err)
+			entityName, err := f.name(model.EntityKindResource, entity, f.ProviderName)
+			if err != nil {
+				return nil, err
+			}
+			result.Resources[entityName], err = f.entity(model.EntityKindResource, entityName, entity)
+			if err != nil {
+				return nil, fmt.Errorf("resource %q: %w", entityName, err)
+			}
 		}
 	}
 
-	for _, function := range f.Provider.DataSources(f.ctx) {
-		entity := function()
-		entityName, err := f.name(model.EntityKindDataSource, entity, f.ProviderName)
-		if err != nil {
-			return nil, err
-		}
-		result.DataSources[entityName], err = f.entity(model.EntityKindDataSource, entityName, entity)
-		if err != nil {
-			return nil, fmt.Errorf("data source %q: %w", entityName, err)
+	if f.Generates(model.EntityKindDataSource) {
+		for _, function := range f.Provider.DataSources(f.ctx) {
+			entity := function()
+			entityName, err := f.name(model.EntityKindDataSource, entity, f.ProviderName)
+			if err != nil {
+				return nil, err
+			}
+			result.DataSources[entityName], err = f.entity(model.EntityKindDataSource, entityName, entity)
+			if err != nil {
+				return nil, fmt.Errorf("data source %q: %w", entityName, err)
+			}
 		}
 	}
 
 	// TODO: type switch instead of conditionals?
-	if p, ok := f.Provider.(provider.ProviderWithEphemeralResources); ok {
+	if p, ok := f.Provider.(provider.ProviderWithEphemeralResources); ok && f.Generates(model.EntityKindEphemeralResource) {
 		for _, function := range p.EphemeralResources(f.ctx) {
 			entity := function()
 			entityName, err := f.name(model.EntityKindEphemeralResource, entity, f.ProviderName)
@@ -83,7 +91,7 @@ func (f *Framework) Extract() (*model.Provider, error) {
 		}
 	}
 
-	if p, ok := f.Provider.(provider.ProviderWithListResources); ok {
+	if p, ok := f.Provider.(provider.ProviderWithListResources); ok && f.Generates(model.EntityKindListResource) {
 		for _, function := range p.ListResources(f.ctx) {
 			entity := function()
 			entityName, err := f.name(model.EntityKindListResource, entity, f.ProviderName)
@@ -97,7 +105,7 @@ func (f *Framework) Extract() (*model.Provider, error) {
 		}
 	}
 
-	if p, ok := f.Provider.(provider.ProviderWithActions); ok {
+	if p, ok := f.Provider.(provider.ProviderWithActions); ok && f.Generates(model.EntityKindAction) {
 		for _, function := range p.Actions(f.ctx) {
 			entity := function()
 			entityName, err := f.name(model.EntityKindAction, entity, f.ProviderName)
@@ -111,7 +119,7 @@ func (f *Framework) Extract() (*model.Provider, error) {
 		}
 	}
 
-	if p, ok := f.Provider.(provider.ProviderWithFunctions); ok {
+	if p, ok := f.Provider.(provider.ProviderWithFunctions); ok && f.Generates(model.EntityKindFunction) {
 		for _, function := range p.Functions(f.ctx) {
 			entity := function()
 			entityName, err := f.name(model.EntityKindFunction, entity, f.ProviderName)

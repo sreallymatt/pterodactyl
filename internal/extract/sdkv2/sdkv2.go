@@ -11,6 +11,7 @@ import (
 
 type SDKv2 struct {
 	Provider          *schema.Provider
+	Generates         func(model.EntityKind) bool
 	ProviderName      string
 	ExtractValidators bool
 }
@@ -19,6 +20,7 @@ func NewExtractor(cfg *config.Config, provider *schema.Provider) *SDKv2 {
 	return &SDKv2{
 		ProviderName:      cfg.Provider.Name,
 		Provider:          provider,
+		Generates:         cfg.Generates,
 		ExtractValidators: cfg.Extraction != nil && cfg.Extraction.SDKv2Validators,
 	}
 }
@@ -31,15 +33,21 @@ func (s *SDKv2) Extract() (*model.Provider, error) {
 	result := model.NewProvider(s.ProviderName)
 
 	// Gather provider-level attributes
-	result.Configuration = s.attributes(s.Provider.Schema, nil)
-
-	// For SDKv2, the only items to gather are resources and data sources, everything else is framework-based
-	for entityName, resource := range s.Provider.ResourcesMap {
-		result.Resources[entityName] = s.entity(model.EntityKindResource, entityName, resource)
+	if s.Generates(model.EntityKindProvider) {
+		result.Configuration = s.attributes(s.Provider.Schema, nil)
 	}
 
-	for entityName, dataSource := range s.Provider.DataSourcesMap {
-		result.DataSources[entityName] = s.entity(model.EntityKindDataSource, entityName, dataSource)
+	// For SDKv2, the only items to gather are resources and data sources, everything else is framework-based
+	if s.Generates(model.EntityKindResource) {
+		for entityName, resource := range s.Provider.ResourcesMap {
+			result.Resources[entityName] = s.entity(model.EntityKindResource, entityName, resource)
+		}
+	}
+
+	if s.Generates(model.EntityKindDataSource) {
+		for entityName, dataSource := range s.Provider.DataSourcesMap {
+			result.DataSources[entityName] = s.entity(model.EntityKindDataSource, entityName, dataSource)
+		}
 	}
 
 	return result, nil

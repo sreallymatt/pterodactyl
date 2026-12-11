@@ -144,7 +144,7 @@ func (e *Engine) layer(files fs.FS, root string, fromProvider bool) (map[string]
 
 		return nil
 	})
-	if err != nil {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("loading template directory %s: %w", root, err)
 	}
 
@@ -162,7 +162,7 @@ func (e *Engine) Render(name string, context any) (string, error) {
 		templates: templates,
 	}
 
-	if page, ok := context.(*Page); ok && page.Colocated != "" {
+	if page, ok := context.(*Page); ok && len(page.Colocated) > 0 {
 		if err := x.loadColocated(page.Colocated); err != nil {
 			return "", err
 		}
