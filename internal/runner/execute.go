@@ -11,6 +11,7 @@ import (
 
 	"github.com/sreallymatt/pterodactyl/internal/config"
 	"github.com/sreallymatt/pterodactyl/internal/filter"
+	"github.com/sreallymatt/pterodactyl/internal/version"
 )
 
 const modeEnvironmentVariable = "PTERODACTYL_MODE"
@@ -57,16 +58,11 @@ func Run(ctx context.Context, mode string, selection *filter.Selection, streams 
 		"-o", r.BinaryPath(),
 	}
 
-	// TODO: remove
-	if cfg.Development != nil && cfg.Development.LocalModule != "" {
-		modfile, err := localModFile(cfg.Development.LocalModule)
-		if err != nil {
-			return err
-		}
-		args = append(args, "-mod=mod", "-modfile="+modfile)
+	mArgs, err := moduleArgs(cfg, version.Version())
+	if err != nil {
+		return fmt.Errorf("preparing runner module: %w", err)
 	}
-	//
-
+	args = append(args, mArgs...)
 	args = append(args, Path)
 
 	//nolint:gosec // G204: executable and arguments are fixed internally.

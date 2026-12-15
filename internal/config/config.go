@@ -35,6 +35,7 @@ type Config struct {
 	Generation     *GenerationConfig  `hcl:"generation,block"`
 	Extraction     *ExtractionConfig  `hcl:"extraction,block"`
 	Templates      *TemplatesConfig   `hcl:"templates,block"`
+	Runner         *RunnerConfig      `hcl:"runner,block"`
 	Development    *DevelopmentConfig `hcl:"development,block"`
 	// Plugins        []PluginConfig     `hcl:"plugin,block"`
 }
@@ -78,6 +79,10 @@ type TemplatesConfig struct {
 	ExamplesDirectory  string   `hcl:"examples_directory,optional"`
 	ColocationPaths    []string `hcl:"colocation_paths,optional"`
 	TFPluginDocsTypes  bool     `hcl:"tfplugindocs_types,optional"`
+}
+
+type RunnerConfig struct {
+	Vendor bool `hcl:"vendor,optional"`
 }
 
 // DevelopmentConfig - TODO: remove
