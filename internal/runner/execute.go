@@ -50,12 +50,13 @@ func Run(ctx context.Context, mode string, selection *filter.Selection, streams 
 
 	// The runner binary is ephemeral and only executed once, so optimisations, inlining, debug
 	// information, and VCS stamping are disbled. This reduces compiler and linker memory usage and build time for large providers (e.g. AzureRM).
-	args := []string{
+	args := []string{ //nolint:prealloc // mArgs is 1-2, pre-allocating adds negligible performance gains
 		"build",
 		"-buildvcs=false",
 		"-gcflags=all=-N -l",
 		"-ldflags=-s -w",
-		"-o", r.BinaryPath(),
+		"-o",
+		r.BinaryPath(),
 	}
 
 	mArgs, err := moduleArgs(cfg, version.Version())

@@ -6,13 +6,11 @@ import (
 )
 
 type Options struct {
-	SDKv2Provider     *schema.Provider
 	FrameworkProvider provider.Provider
-
-	ConfigPath string
-	Mode       string
-	Cache      bool
-
-	Entities []string
-	Globs    []string
+	SDKv2Provider     *schema.Provider
+	ConfigPath        string
+	Mode              string
+	Entities          []string
+	Globs             []string
+	Cache             bool
 }

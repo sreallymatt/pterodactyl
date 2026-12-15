@@ -67,7 +67,8 @@ func ValidatePattern(pattern string) error {
 	return nil
 }
 
-// precendence: entity, service (e.g. in AzureRM - `internal/services/*/resources/{short_name}`, `*/<templates_directory>/*.tmpl` applies to all entities in the service package)
+// Resolve resolves colocated templates
+// precedence: entity, service (e.g. in AzureRM - `internal/services/*/resources/{short_name}`, `*/<templates_directory>/*.tmpl` applies to all entities in the service package)
 func (r *Resolver) Resolve(entity *model.Entity) ([]string, error) {
 	if entity.Kind == model.EntityKindProvider {
 		return nil, nil

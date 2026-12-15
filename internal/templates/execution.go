@@ -2,6 +2,7 @@ package templates
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"text/template"
@@ -22,8 +23,8 @@ type execution struct {
 
 func (x *execution) loadColocated(directories []string) error {
 	x.colocated = make(map[string]struct{})
-	for i := len(directories) - 1; i >= 0; i-- {
-		layer, err := x.engine.colocated(directories[i])
+	for _, directory := range slices.Backward(directories) {
+		layer, err := x.engine.colocated(directory)
 		if err != nil {
 			return err
 		}

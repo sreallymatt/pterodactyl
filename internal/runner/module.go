@@ -45,7 +45,7 @@ func writeModAndSum(directory, cliVersion, localModule string) (string, error) {
 	}
 
 	modFile := filepath.Join(directory, modFileName)
-	//nolint:gosec // G703: input only affects file contents.
+
 	if err := os.WriteFile(modFile, []byte(contents), 0o600); err != nil {
 		return "", err
 	}
